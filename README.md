@@ -1,7 +1,7 @@
 # FundLens
 
-Compare Indian mutual funds by what they hold. Search for a scheme, choose
-**Try an example portfolio**, or paste a list into **Bulk add**. The November 2026
+Compare Indian mutual funds by what they hold. Search for a scheme or paste a
+list into **Bulk add**. The November 2026
 edition covers **534 scheme families** from **42 fund houses** and
 **32,335 domestic stock positions**.
 
@@ -15,8 +15,11 @@ edition covers **534 scheme families** from **42 fund houses** and
   rupees and percentages. Leave the amounts blank to compare funds side by side.
 - Copy a table or a summary with source links. Amounts are excluded by default.
 
-The disclosure date is **30 November 2026**. Holdings may have changed since then.
-The catalogue is a historical research snapshot. It does not refresh automatically.
+[Open FundLens](https://www.mananagarwal.in/ai-tinkering/fundlens/). Holdings update
+every month after the AMC disclosures pass validation. The date shown in the
+app is the portfolio date. If there is insufficient coverage or a failed check,
+the last verified month stays available. These disclosures do not track trades
+between reporting dates.
 
 ## Run locally
 
@@ -28,14 +31,15 @@ npm run dev
 ```
 
 Open the URL printed by Vite. On the first run, the build downloads two JSON
-files from the [public FundLens release](https://www.mananagarwal.in/ai-tinkering/demos/fundlens/).
-It checks their SHA-256 digests, dates, fund identities, counts and allocation
+files from the [public FundLens release](https://www.mananagarwal.in/ai-tinkering/fundlens/).
+It checks their content hashes, dates, fund identities, counts and allocation
 totals. The files are cached in the ignored `.snapshot/` directory. Future
 builds reuse them while the digests match.
 
-For an offline demo after installation, run `npm run dev:sample`. It uses three
-fictional schemes, needs no network and stays available if the public snapshot
-moves. Use `npm run build:sample` for a static version of the same example.
+The development server and production build load the latest validated
+release. Tests use the pinned 30 November 2026 files, verified with full
+SHA-256 digests, so that the reference calculations remain reproducible.
+Run `npm run build:pinned` to rebuild that edition.
 
 ## Try a comparison
 
@@ -60,7 +64,7 @@ average assets for April–June 2026, expands to include up to 20 eligible
 schemes in each of the top 30 fund houses, and retains four additional
 verified schemes. Open a fund to follow its original AMC disclosure link.
 
-This edition includes only scheme families with both a reconciled allocation
+The November edition includes only scheme families with both a reconciled allocation
 and stock holdings dated 30 November. We could not verify the November workbook
 for 14 Mahindra Manulife schemes. The Sundaram Long Term Micro Cap Tax
 Advantage Fund Series III was absent from its fund house’s November workbook.

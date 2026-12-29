@@ -96,6 +96,8 @@ export type DataManifest = {
   stocksUrl: string;
   asOf: string;
   stockFundCount: number;
+  classificationAsOf?: string;
+  classificationUrl?: string;
 };
 export function validateManifest(data: unknown): DataManifest {
   const m = data as DataManifest;
@@ -107,6 +109,10 @@ export function validateManifest(data: unknown): DataManifest {
     m.stockFundCount < 0 ||
     !/^\d{4}-\d{2}-\d{2}$/.test(m.asOf) ||
     !Number.isFinite(Date.parse(m.asOf)) ||
+    !Number.isFinite(Date.parse(m.asOf)) ||
+    (m.classificationAsOf !== undefined &&
+      (!/^\d{4}-(06-30|12-31)$/.test(m.classificationAsOf) || m.classificationAsOf >= m.asOf)) ||
+    (m.classificationUrl !== undefined && !safeSourceUrl(m.classificationUrl)) ||
     "stockFiles" in m
   )
     throw new Error("Invalid snapshot manifest");

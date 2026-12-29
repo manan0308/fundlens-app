@@ -8,14 +8,14 @@
   },
   "scripts": {
     "snapshot": "node --experimental-strip-types scripts/prepare.ts",
-    "dev": "npm run snapshot && vite",
-    "build": "npm run snapshot && npm run typecheck && vite build",
+    "dev": "npm run snapshot:latest && vite",
+    "build": "npm run snapshot:latest && npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "npm run snapshot && node --experimental-strip-types --test tests/*.test.ts",
     "test:offline": "node --experimental-strip-types --test tests/lookthrough.test.ts tests/fundSearch.test.ts tests/stockLookthrough.test.ts",
-    "build:sample": "node --experimental-strip-types scripts/prepare.ts --sample && npm run typecheck && vite build --mode sample",
-    "dev:sample": "node --experimental-strip-types scripts/prepare.ts --sample && vite --mode sample"
+    "snapshot:latest": "npm run snapshot -- --latest",
+    "build:pinned": "npm run snapshot && npm run typecheck && vite build"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.2.0",

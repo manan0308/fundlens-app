@@ -38,7 +38,6 @@ import {
   type FundStockRecord,
 } from "../lib/stockLookthrough";
 
-const isSample = import.meta.env.MODE === "sample";
 import { createStockLoader } from "../lib/stockLoader";
 import {
   fetchPublicJson,
@@ -326,7 +325,7 @@ function FundSearch({
       {open && (
         <div className="picker-popover">
           <div className="picker-label">
-            {query ? `${matches.length} matches` : isSample ? "Sample funds" : "Popular by AUM"}
+            {query ? `${matches.length} matches` : "Popular by AUM"}
             <span>↑ ↓ to navigate</span>
           </div>
           <div
@@ -515,7 +514,7 @@ function StockPanel({
             }}
           />
         </div>
-        <span>{snapshotLabel}{!isSample && " disclosures"}</span>
+        <span>{snapshotLabel} disclosures</span>
       </div>
       <div
         className="table-scroll"
@@ -767,6 +766,9 @@ export default function Home() {
           await fetchPublicJson(m.catalogueUrl, controller.signal),
           m.asOf,
         );
+        if (data.funds.length !== m.stockFundCount || data.funds.some(f => !hasCaps(f) || !f.source)) {
+          throw new Error("Incomplete disclosure catalogue");
+        }
         if (!controller.signal.aborted) {
           setFunds(data.funds);
           setManifest(m);
@@ -874,21 +876,10 @@ export default function Home() {
     setCleared([]);
     setMessage(`${fund.name} selected`);
   };
-  const demo = () => {
-    setSelections(
-      (isSample ? funds.map(f => f.name) : [
-        "Parag Parikh Flexi Cap Fund",
-        "Nippon India Small Cap Fund",
-        "ICICI Prudential Large Cap Fund",
-      ])
-        .map((n) => matchFund(funds, n))
-        .filter((f): f is Fund => !!f)
-        .map((fund) => ({ fund, value: "" })),
-    );
-    setFocusId(null);
-    setMessage(
-      "Three funds selected. Add your current values for portfolio weights.",
-    );
+  const focusSearch = () => {
+    const input = document.querySelector<HTMLInputElement>('input[role="combobox"]');
+    input?.focus();
+    input?.scrollIntoView({ block: "center" });
   };
   const importRows = () => {
     try {
@@ -924,16 +915,19 @@ export default function Home() {
         ),
       );
   };
-  const example = funds.find(
-    (f) => f.name === (isSample ? "Sample Small Cap Fund" : "Nippon India Small Cap Fund") && hasCaps(f),
+  const spotlight = funds.find(
+    (f) => f.name === "Nippon India Small Cap Fund" && hasCaps(f),
   );
-  const snapshotLabel = isSample ? "Fictional sample" : manifest
+  const snapshotLabel = manifest
     ? new Intl.DateTimeFormat("en-IN", {
         month: "long",
         year: "numeric",
         timeZone: "UTC",
       }).format(new Date(manifest.asOf))
     : "Monthly";
+  const classificationLabel = new Intl.DateTimeFormat("en-IN", {
+    month: "long", year: "numeric", timeZone: "UTC",
+  }).format(new Date(manifest?.classificationAsOf ?? "2026-06-30"));
   const focusedRow = selections.find((row) => row.fund.id === focusId);
   const focusedFund = focusedRow?.fund;
   const focusRows = useMemo(() => focusedRow ? [focusedRow] : selections, [focusedRow, selections]);
@@ -1001,9 +995,7 @@ export default function Home() {
                     setBulk(e.target.value);
                     setReview(false);
                   }}
-                  placeholder={
-                    isSample ? "Sample Flexi Cap Fund\t5 lakh\nSample Small Cap Fund\t₹2,00,000" : "HDFC Flexi Cap Fund\t5 lakh\nNippon India Small Cap Fund\t₹2,00,000"
-                  }
+                  placeholder="One fund per line, optionally followed by a tab and its current value"
                 />
                 <p>
                   Paste an AI Markdown table, a numbered list, CSV or Excel
@@ -1178,17 +1170,6 @@ export default function Home() {
                 Undo clear ({cleared.length} funds)
               </button>
             )}
-            {!selections.length && (
-              <div className="selection-empty">
-                <button
-                  className="text-button"
-                  onClick={demo}
-                  disabled={loading || !!error}
-                >
-                  Try 3 example funds <ArrowRight size={14} />
-                </button>
-              </div>
-            )}
             {!!selections.length && (
               <div className="selection-footer">
                 <span>
@@ -1212,7 +1193,7 @@ export default function Home() {
             )}
             </div>
             <div className="sidebar-data">
-              <span className="snapshot"><span />{snapshotLabel}{!isSample && " disclosures"}</span>
+              <span className="snapshot"><span />{snapshotLabel} disclosures</span>
               <button className="text-button" onClick={() => {setCoverageOpen(!coverageOpen);window.scrollTo({top:0});}} aria-expanded={coverageOpen}>
                 {funds.length || "..."} schemes · View coverage <ArrowUpRight size={13} />
               </button>
@@ -1254,22 +1235,22 @@ export default function Home() {
                 <span>Funds with stock-level data</span>
               </div>
             </div>
-            {isSample ? <p>These three funds and their holdings are fictional.</p> : <>
             <p>
-              Holdings are from the 30 November 2026 disclosures of {new Set(funds.map(f => f.amc)).size} fund houses.
+              Holdings update every month after fund houses publish their portfolios and the data passes validation.{" "}
+              This release covers {new Set(funds.map(f => f.amc)).size} fund houses as of {date(manifest?.asOf ?? null)}.
               Each searchable scheme has both an allocation breakdown and stock holdings for that date.
               Open a fund to see its original disclosure.
             </p>
-            <p>
+            {manifest?.asOf === "2026-11-30" && <p>
               This snapshot excludes 14 Mahindra Manulife schemes without a verified November workbook and the Sundaram Long Term Micro Cap
               Tax Advantage Fund Series III, which was absent from the November portfolio.
               No holdings were carried forward from earlier months.
-            </p>
+            </p>}
             <p>
               Scheme selection uses April–June 2026 average assets for domestic active equity, ELSS
               and equity index funds. Plans and options are grouped into scheme families.
               The ranking excludes ETFs, overseas, hybrid and debt schemes.
-              Market cap categories use AMFI’s June 2026 classification.
+              Market cap categories use AMFI’s {classificationLabel} classification.
             </p>
             <a
               className="source-link"
@@ -1278,7 +1259,11 @@ export default function Home() {
               rel="noreferrer"
             >
               AMFI ranking source <ArrowUpRight size={14} />
-            </a></>}
+            </a>{" "}
+            <a className="source-link" target="_blank" rel="noreferrer"
+              href={manifest?.classificationUrl ?? "https://www.amfiindia.com/otherdata/categorisation-of-stocks"}>
+              Market cap classification <ArrowUpRight size={14} />
+            </a>
           </section>
         )}
         {error && (
@@ -1305,7 +1290,7 @@ export default function Home() {
                 : selections.length ? "Compare allocations and shared stocks below. Add current values only for a money-weighted portfolio."
                 : "How small is your small-cap fund? How different are your funds? See the actual mix and the stocks they share."}</p>
               <div className="focus-meta">
-                <span>{focusedFund ? focusedFund.category : isSample ? "Fictional demo data" : `${funds.length || "…"} schemes · AMC disclosures as of ${manifest ? date(manifest.asOf) : "…"}`}</span>
+                <span>{focusedFund ? focusedFund.category : `${funds.length || "…"} schemes · AMC disclosures as of ${manifest ? date(manifest.asOf) : "…"}`}</span>
                 {focusedFund?.asOf && <span>Holdings: {date(focusedFund.asOf)}</span>}
                 {focusedFund?.source?.url && <a className="source-link" href={focusedFund.source.url} target="_blank" rel="noreferrer">AMC source <ArrowUpRight size={14} /></a>}
                 {focusedFund?.source?.underlyingSources?.map(source => <a className="source-link" key={source.url} href={source.url} target="_blank" rel="noreferrer">Underlying ETF <ArrowUpRight size={14} /></a>)}
@@ -1335,8 +1320,8 @@ export default function Home() {
                 <Pagination page={selectionPage} total={selections.length} size={20} onChange={setSelectionPage} label="fund allocation comparisons"/>
               </section>}
               {!selections.length ? <section className="focus-empty">
-                <div className="empty-intro"><span className="eyebrow">YOUR FUNDS, LOOKED THROUGH</span><h2>A fund name is just the start.</h2><p>Add a fund to see its large-, mid- and small-cap mix. Add a few to find shared stocks. Want your portfolio exposure? Include current values.</p><p className="landing-paste-hint">Have a list already? Paste it from a spreadsheet or AI chat using Bulk add.</p><button className="primary-button" onClick={demo} disabled={loading || !!error}>{loading ? "Loading catalogue..." : "Try an example portfolio"}<ArrowRight size={16}/></button></div>
-                {example && <div className="example-card"><div className="example-label">INSIDE A SMALL-CAP FUND</div><h3>{example.name}</h3><div className="example-stat">{example.small!.toFixed(1)}<span>% small cap</span></div><Bar split={example as Split}/><p className="fine-print">The remaining allocation can include larger companies, cash and other assets.</p><div className="example-bottom"><small>{date(example.asOf)} · % of NAV</small><button className="text-button" onClick={() => add(example)}>See the breakdown <ArrowUpRight size={14}/></button></div></div>}
+                <div className="empty-intro"><span className="eyebrow">YOUR FUNDS, LOOKED THROUGH</span><h2>What do your funds own?</h2><p>Add a fund to see its large-, mid- and small-cap mix. Add a few to find shared stocks. Want your portfolio exposure? Include current values.</p><p className="landing-paste-hint">Holdings update every month after the disclosures are verified. Use Bulk add to paste a portfolio from a spreadsheet.</p><button className="primary-button" onClick={focusSearch} disabled={loading || !!error}>{loading ? "Loading catalogue..." : "Search funds"}<ArrowRight size={16}/></button></div>
+                {spotlight && <div className="example-card"><div className="example-label">INSIDE A SMALL-CAP FUND</div><h3>{spotlight.name}</h3><div className="example-stat">{spotlight.small!.toFixed(1)}<span>% small cap</span></div><Bar split={spotlight as Split}/><p className="fine-print">The remaining allocation can include larger companies, cash and other assets.</p><div className="example-bottom"><small>{date(spotlight.asOf)} · % of NAV</small><button className="text-button" onClick={() => add(spotlight)}>See the breakdown <ArrowUpRight size={14}/></button></div></div>}
               </section> : stockLoading ? <div className="notice" role="status">Loading stock holdings...</div> : stockError ? <div className="notice" role="alert">The stock file could not load or failed validation.<button className="quiet-button" onClick={() => {setStockState({key:stockRequestKey,status:"loading"});setStockRetry(n=>n+1);}}>Retry stock data</button></div> : <div className="focus-details">
                 <div ref={stockHeading} className="stock-workspace">
                   {selections.length > 1 && <nav className="stock-scope" aria-label="Stock view">
@@ -1367,7 +1352,7 @@ export default function Home() {
                 className={methodologyOpen ? "rotated" : ""}
               />
             </button>
-            <span>FundLens · {snapshotLabel}{!isSample && " disclosures"}</span>
+            <span>FundLens · {snapshotLabel} disclosures</span>
           </div>
           {methodologyOpen && (
             <section
@@ -1377,14 +1362,14 @@ export default function Home() {
             >
               <div>
                 <h3>Market caps</h3>
-                {isSample ? <p>All company names, weights and fund allocations in this demo are fictional.</p> : <p>
+                <p>
                   Official AMC breakdowns or domestic equity ISINs matched to
-                  AMFI’s June 2026 classification. Large cap: ranks 1 to 100.
+                  AMFI’s {classificationLabel} classification. Large cap: ranks 1 to 100.
                   Mid cap: 101 to 250. Small cap: 251 onward. Other includes
                   cash, debt, derivatives and unclassified assets. Negative
                   Other can represent net payables. Separately identified
                   overseas assets are International.
-                </p>}
+                </p>
               </div>
               <div>
                 <h3>Stock exposure and overlap</h3>
