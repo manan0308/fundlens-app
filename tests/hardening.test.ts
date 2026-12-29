@@ -122,14 +122,26 @@ test("invalid existing values and extreme amounts are not silently replaced", ()
     /too large/,
   );
 });
-test("public source snapshots reconcile and have unique IDs", () => {
-  assert.equal(catalogue.funds.length, 549);
-  assert.equal(stockData.funds.length, rawStocks.coverage.fundsWithStockRows);
-  assert.ok(
-    stockData.funds.length > 0 &&
-      stockData.funds.length <= catalogue.funds.length,
+test("November disclosures reproduce the comparison in the README", () => {
+  const ids = ["HDFC Mid Cap Fund", "ICICI Prudential Large Cap Fund"].map(
+    name => matchFund(catalogue.funds, name)!.id,
   );
-  assert.ok(catalogue.funds.filter(hasCaps).every((f) => f.asOf === snapshot));
+  const [result] = pairwiseStockOverlap(ids, stockData.funds);
+  assert.equal(result.commonStocks, 9);
+  assert.equal(result.overlapPct.toFixed(2), "4.60");
+});
+
+test("public source snapshots reconcile and have unique IDs", () => {
+  assert.equal(snapshot, "2026-11-30");
+  assert.equal(catalogue.funds.length, 534);
+  assert.equal(new Set(catalogue.funds.map(f => f.amc)).size, 42);
+  assert.equal(stockData.funds.length, catalogue.funds.length);
+  assert.equal(stockData.funds.reduce((total, f) => total + f.holdingCount, 0), 32335);
+  assert.ok(catalogue.funds.every(f => hasCaps(f) && f.asOf === snapshot && f.source));
+  assert.ok(stockData.funds.every(f => f.asOf === snapshot && f.holdings.length &&
+    f.holdings.every(h => h.name.trim()) &&
+    new Set(f.holdings.map(h => h.isin)).size === f.holdingCount));
+  assert.equal(stockData.funds.length, rawStocks.coverage.fundsWithStockRows);
   assert.throws(
     () =>
       validateCatalogue({ funds: [catalogue.funds[0], catalogue.funds[0]] }),
@@ -291,8 +303,8 @@ test("AI exports retain both sources for the reviewed FoF look-through", () => {
   const fund=matchFund(catalogue.funds,"Mirae Asset BSE India Defence ETF FoF")!;
   const text=exportAiSummary([{fund,value:"100000"}],stockData.funds,true,true);
   assert.match(text,/Underlying ETF look-through/);
-  assert.match(text,/defenfof_aug2026\.xlsx/);
-  assert.match(text,/defence_aug2026\.xlsx/);
+  assert.match(text,/defenfof_nov2026\.xlsx/);
+  assert.match(text,/defence_nov2026\.xlsx/);
   assert.match(text,/not renormalised/);
 });
 

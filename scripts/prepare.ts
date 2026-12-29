@@ -5,11 +5,11 @@ import { validateStocks } from "../lib/stockLookthrough.ts";
 import { sample } from "./sample.ts";
 
 // Public FundLens runtime assets only. No AMC workbooks or investor files.
-const origin = "https://fundlens-mocha.vercel.app/data/runtime/";
-const asOf = "2026-08-31";
+const origin = "https://www.mananagarwal.in/ai-tinkering/demos/fundlens/data/runtime/";
+const asOf = "2026-11-30";
 const sources = [
-  ["catalogue-ad8cbb8750f77054.json", "18bfb855cb57b18cb59538f183d88e25f4d0e24cfe09341f1c9f6c3ba6362eae"],
-  ["stocks-737982e4333b214d.json", "f9c3578e3ae25dfa9bdaa065612d021ade1f901ad4ae2cbfb5f1a453abfb857c"],
+  ["catalogue-2f32f708254b1df0.json", "d25704e4ce9d594f698a728473ed1599eba0808f34cb63dc14a52d3ae7742349"],
+  ["stocks-de57833541e69db9.json", "8de3f19ac9ad81862de60a691dfc31bd885e9c556a3c800d557077604faa10a2"],
 ] as const;
 const demo = process.argv.includes("--sample");
 const root = new URL("../.snapshot/", import.meta.url);
@@ -34,14 +34,19 @@ async function get([name, digest]: (typeof sources)[number]): Promise<unknown> {
 }
 
 const [catalogue, stocks] = demo ? sample(asOf) : await Promise.all(sources.map(get)).catch(error => {
-  console.error("The pinned August 2026 files are unavailable. For fictional data, run npm run dev:sample or npm run build:sample.");
+  console.error("The pinned November 2026 files are unavailable. For fictional data, run npm run dev:sample or npm run build:sample.");
   throw error;
 });
 const funds = validateCatalogue(catalogue, asOf).funds;
 const holdings = validateStocks(stocks, asOf).funds;
-const ids = new Map(funds.map(f => [f.id, f.name]));
-if (funds.length !== (demo ? 3 : 549) || holdings.length !== funds.length ||
-    holdings.some(f => ids.get(f.id) !== f.name)) {
+const ids = new Map(funds.map(f => [f.id, f]));
+if (funds.length !== (demo ? 3 : 534) || holdings.length !== funds.length ||
+    holdings.some(f => {
+      const entry = ids.get(f.id);
+      return !entry || entry.name !== f.name || entry.status !== "verified" ||
+        (!demo && (!entry.source || entry.source.url !== f.source?.url)) ||
+        !f.holdingCount || f.holdings.some(row => !row.name.trim());
+    })) {
   throw new Error("Mismatched fund and stock disclosures");
 }
 async function emit(prefix: string, value: unknown) {

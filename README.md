@@ -1,8 +1,9 @@
 # FundLens
 
 Compare Indian mutual funds by what they hold. Search for a scheme, choose
-**Try an example portfolio**, or paste a list into **Bulk add**. The August 2026
-edition covers **549 scheme families** and **33,244 domestic stock positions**.
+**Try an example portfolio**, or paste a list into **Bulk add**. The November 2026
+edition covers **534 scheme families** from **42 fund houses** and
+**32,335 domestic stock positions**.
 
 ## What can I see?
 
@@ -14,7 +15,7 @@ edition covers **549 scheme families** and **33,244 domestic stock positions**.
   rupees and percentages. Leave the amounts blank to compare funds side by side.
 - Copy a table or a summary with source links. Amounts are excluded by default.
 
-The disclosure date is **31 August 2026**. Holdings may have changed since then.
+The disclosure date is **30 November 2026**. Holdings may have changed since then.
 The catalogue is a historical research snapshot. It does not refresh automatically.
 
 ## Run locally
@@ -27,7 +28,7 @@ npm run dev
 ```
 
 Open the URL printed by Vite. On the first run, the build downloads two JSON
-files from the [public FundLens release](https://fundlens-mocha.vercel.app/).
+files from the [public FundLens release](https://www.mananagarwal.in/ai-tinkering/demos/fundlens/).
 It checks their SHA-256 digests, dates, fund identities, counts and allocation
 totals. The files are cached in the ignored `.snapshot/` directory. Future
 builds reuse them while the digests match.
@@ -47,7 +48,7 @@ HDFC Mid Cap Fund	2 lakh
 ICICI Prudential Large Cap Fund	3 lakh
 ```
 
-With the August snapshot these funds share 10 stocks and have 4.05% overlap.
+With the November snapshot these funds share 9 stocks and have 4.60% overlap.
 Changing the amounts changes your portfolio exposure. It leaves the pairwise
 overlap unchanged.
 
@@ -58,6 +59,12 @@ from the 500 largest eligible domestic equity scheme families ranked by AMFI
 average assets for April–June 2026, expands to include up to 20 eligible
 schemes in each of the top 30 fund houses, and retains four additional
 verified schemes. Open a fund to follow its original AMC disclosure link.
+
+This edition includes only scheme families with both a reconciled allocation
+and stock holdings dated 30 November. We could not verify the November workbook
+for 14 Mahindra Manulife schemes. The Sundaram Long Term Micro Cap Tax
+Advantage Fund Series III was absent from its fund house’s November workbook.
+The app excludes all 15 schemes to keep comparisons in the same month.
 
 Market cap buckets use June 2026 AMFI classifications or published fund
 breakdowns. Stock comparisons use domestic listed shares matched by ISIN.

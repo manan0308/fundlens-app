@@ -1256,21 +1256,20 @@ export default function Home() {
             </div>
             {isSample ? <p>These three funds and their holdings are fictional.</p> : <>
             <p>
-              {funds.filter((f) => f.isRanked && hasCaps(f)).length} of the top{" "}
-              {ranked} funds have cap data.{" "}
-              {funds.filter((f) => !hasCaps(f)).length} searchable funds still
-              lack a reconciled breakdown. Missing data is kept separate from
-              zero exposure.
+              Holdings are from the 30 November 2026 disclosures of {new Set(funds.map(f => f.amc)).size} fund houses.
+              Each searchable scheme has both an allocation breakdown and stock holdings for that date.
+              Open a fund to see its original disclosure.
             </p>
             <p>
-              The April–June 2026 ranking covers domestic active equity, ELSS and equity index
-              funds. It excludes ETFs, overseas, hybrid and debt schemes.
-              Plan/options are grouped into scheme families. The priority
-              universe includes up to 20 schemes from each of the top 30 AMCs,
-              ranked by average AUM.{" "}
-              {funds.filter((f) => f.isPriorityUniverse).length} schemes
-              qualify. AMCs with fewer than 20 eligible schemes contribute all
-              of them.
+              This snapshot excludes 14 Mahindra Manulife schemes without a verified November workbook and the Sundaram Long Term Micro Cap
+              Tax Advantage Fund Series III, which was absent from the November portfolio.
+              No holdings were carried forward from earlier months.
+            </p>
+            <p>
+              Scheme selection uses April–June 2026 average assets for domestic active equity, ELSS
+              and equity index funds. Plans and options are grouped into scheme families.
+              The ranking excludes ETFs, overseas, hybrid and debt schemes.
+              Market cap categories use AMFI’s June 2026 classification.
             </p>
             <a
               className="source-link"
@@ -1306,7 +1305,7 @@ export default function Home() {
                 : selections.length ? "Compare allocations and shared stocks below. Add current values only for a money-weighted portfolio."
                 : "How small is your small-cap fund? How different are your funds? See the actual mix and the stocks they share."}</p>
               <div className="focus-meta">
-                <span>{focusedFund ? focusedFund.category : isSample ? "Fictional demo data" : `${funds.length || "…"} schemes · Official AMC disclosures`}</span>
+                <span>{focusedFund ? focusedFund.category : isSample ? "Fictional demo data" : `${funds.length || "…"} schemes · AMC disclosures as of ${manifest ? date(manifest.asOf) : "…"}`}</span>
                 {focusedFund?.asOf && <span>Holdings: {date(focusedFund.asOf)}</span>}
                 {focusedFund?.source?.url && <a className="source-link" href={focusedFund.source.url} target="_blank" rel="noreferrer">AMC source <ArrowUpRight size={14} /></a>}
                 {focusedFund?.source?.underlyingSources?.map(source => <a className="source-link" key={source.url} href={source.url} target="_blank" rel="noreferrer">Underlying ETF <ArrowUpRight size={14} /></a>)}
