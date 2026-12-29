@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.snapshot/
+public/data/
+work/
+outputs/
+__pycache__/
+*.pyc
+.env*
+*.xlsx
+*.xls
+*.zip
+*.log
+.DS_Store

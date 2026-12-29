@@ -1,0 +1,6 @@
+scheme_id,scheme_name,amc,category,as_of,security_name,isin,asset_type,country,weight_pct,source_title,source_url,source_sha256,aliases
+test-small,Test Small Cap Fund,Test Mutual Fund,Small Cap,2026-07-31,Large Company,INE000000001,Listed Equity,India,12.50,Official monthly portfolio,https://example.com/portfolio.xlsx,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,Test Smallcap
+test-small,Test Small Cap Fund,Test Mutual Fund,Small Cap,2026-07-31,Mid Company,INE000000002,Listed Equity,India,7.25,Official monthly portfolio,https://example.com/portfolio.xlsx,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,
+test-small,Test Small Cap Fund,Test Mutual Fund,Small Cap,2026-07-31,Small Company,INE000000003,Listed Equity,India,72.00,Official monthly portfolio,https://example.com/portfolio.xlsx,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,
+test-small,Test Small Cap Fund,Test Mutual Fund,Small Cap,2026-07-31,Foreign Company,US0000000001,Foreign Equity,United States,3.00,Official monthly portfolio,https://example.com/portfolio.xlsx,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,
+test-small,Test Small Cap Fund,Test Mutual Fund,Small Cap,2026-07-31,TREPS,,Cash,India,5.20,Official monthly portfolio,https://example.com/portfolio.xlsx,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,
