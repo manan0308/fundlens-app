@@ -233,7 +233,9 @@ function FundSearch({
     setQuery("");
     setOpen(false);
     setActive(0);
-    input.current?.focus();
+    // Dismiss the software keyboard after selection so the comparison is visible.
+    if (window.matchMedia("(pointer: coarse)").matches) input.current?.blur();
+    else input.current?.focus();
   };
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
@@ -270,6 +272,8 @@ function FundSearch({
           value={query}
           role="combobox"
           aria-label="Search funds"
+          enterKeyHint="search"
+          spellCheck={false}
           aria-autocomplete="list"
           aria-expanded={open}
           aria-controls={id}
@@ -506,6 +510,8 @@ function StockPanel({
           <Search size={16} />
           <input
             aria-label="Search stocks"
+            enterKeyHint="search"
+            type="search"
             placeholder="Find a company or ISIN"
             value={query}
             onChange={(e) => {
@@ -638,7 +644,7 @@ function StockRow({
     .map((r) => ({ ...r, weight: stock.fundWeights[r.fund.id] ?? 0 }));
   return (
     <>
-      <tr>
+      <tr className="stock-entry">
         <td>
           <button
             className="company"
@@ -648,7 +654,7 @@ function StockRow({
             <span className="company-mark">{stock.name.slice(0, 1)}</span>
             <span>
               <strong>{stock.name}</strong>
-              <small>{stock.isin}</small>
+              <small>{stock.isin}{weighted && <span className="mobile-hold-count"> · {contributors.length} {contributors.length === 1 ? "fund" : "funds"}</span>}</small>
             </span>
           </button>
         </td>
@@ -657,7 +663,7 @@ function StockRow({
             {stock.fundCount} fund{stock.fundCount > 1 ? "s" : ""}
           </span>
         </td>
-        <td className="numeric">
+        <td className="numeric" data-label={weighted ? "Portfolio share" : single ? "Fund NAV" : "NAV weight"}>
           {weighted ? (
             pct(stock.portfolioPct)
           ) : single || contributors.length === 1 ? (
@@ -669,11 +675,11 @@ function StockRow({
             </button>
           )}
         </td>
-        {weighted && <td className="numeric">{money(stock.value)}</td>}
+        {weighted && <td className="numeric" data-label="Estimated value">{money(stock.value)}</td>}
         <td>
           <button
             className="icon-button"
-            aria-label={`Show contributions for ${stock.name}`}
+            aria-label={`${expanded ? "Hide" : "Show"} contributions for ${stock.name}`}
             aria-expanded={expanded}
             onClick={onToggle}
           >
@@ -739,9 +745,12 @@ export default function Home() {
     setFocusId(id);
     setStockScope("focus");
     setStockPair(null);
-    if (window.matchMedia("(max-width: 760px)").matches) {
+    if (window.matchMedia("(max-width: 900px)").matches) {
       setFundListOpen(false);
-      requestAnimationFrame(() => focusHeading.current?.scrollIntoView({ block: "start" }));
+      requestAnimationFrame(() => {
+        focusHeading.current?.focus({preventScroll:true});
+        focusHeading.current?.scrollIntoView({block:"start"});
+      });
     }
   };
   const [methodologyOpen, setMethodologyOpen] = useState(false),
@@ -954,7 +963,10 @@ export default function Home() {
                 <button
                   className="quiet-button"
                   aria-expanded={exchangeOpen}
-                  onClick={() => setExchangeOpen(!exchangeOpen)}
+                  onClick={() => {
+                    setExchangeOpen(!exchangeOpen);
+                    setBulkOpen(false);
+                  }}
                 >
                   <Copy size={15} />
                   Copy to AI
@@ -962,9 +974,12 @@ export default function Home() {
                 <button
                   className="quiet-button"
                   onClick={() => {
+                    setExchangeOpen(false);
                     setBulkOpen(!bulkOpen);
+                    if (!bulkOpen) requestAnimationFrame(() => document.getElementById("bulk-input")?.focus());
                     setReview(false);
                   }}
+                  id="bulk-control"
                   aria-expanded={bulkOpen}
                 >
                   <ListFilter size={15} />
@@ -988,6 +1003,12 @@ export default function Home() {
                 </label>
                 <textarea
                   id="bulk-input"
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      setBulkOpen(false);
+                      document.getElementById("bulk-control")?.focus();
+                    }
+                  }}
                   rows={6}
                   maxLength={250001}
                   value={bulk}
@@ -1171,6 +1192,11 @@ export default function Home() {
               </button>
             )}
             {!!selections.length && (
+              <button className="mobile-show-analysis primary-button" onClick={() => selectFocus(null)}>
+                See comparison <ArrowRight size={16} />
+              </button>
+            )}
+            {!!selections.length && (
               <div className="selection-footer">
                 <span>
                   {hasAnyValue
@@ -1281,14 +1307,14 @@ export default function Home() {
             </button>
           </div>
         )}
-            <header className="focus-heading" ref={focusHeading}>
+            <header className="focus-heading" ref={focusHeading} tabIndex={-1}>
               <div className="focus-kicker"><span className="eyebrow">{focusedFund ? "SCHEME DETAIL" : weighted ? "WHOLE PORTFOLIO" : "COMPARE FUNDS"}</span><span className="snapshot">{snapshotLabel}</span></div>
-              <h1>{focusedFund?.name ?? (selections.length ? weighted ? "Your portfolio, under the lens." : "Your funds, side by side." : "See past the fund name.")}</h1>
+              <h1>{focusedFund?.name ?? (selections.length ? weighted ? "Your portfolio" : "Your funds, side by side" : "What do your funds own?")}</h1>
               <p className="focus-verdict">{focusedFund && focusSplit
                 ? `${pct(focusSplit.large)} large cap · ${pct(focusSplit.mid)} mid cap · ${pct(focusSplit.small)} small cap`
                 : weighted ? `${money(totalValue)} across ${selections.length} funds. Here is where your money actually sits.`
                 : selections.length ? "Compare allocations and shared stocks below. Add current values only for a money-weighted portfolio."
-                : "How small is your small-cap fund? How different are your funds? See the actual mix and the stocks they share."}</p>
+                : "Search for a fund to see its large-, mid- and small-cap mix. Add another to find the stocks they share."}</p>
               <div className="focus-meta">
                 <span>{focusedFund ? focusedFund.category : `${funds.length || "…"} schemes · AMC disclosures as of ${manifest ? date(manifest.asOf) : "…"}`}</span>
                 {focusedFund?.asOf && <span>Holdings: {date(focusedFund.asOf)}</span>}
@@ -1320,7 +1346,7 @@ export default function Home() {
                 <Pagination page={selectionPage} total={selections.length} size={20} onChange={setSelectionPage} label="fund allocation comparisons"/>
               </section>}
               {!selections.length ? <section className="focus-empty">
-                <div className="empty-intro"><span className="eyebrow">YOUR FUNDS, LOOKED THROUGH</span><h2>What do your funds own?</h2><p>Add a fund to see its large-, mid- and small-cap mix. Add a few to find shared stocks. Want your portfolio exposure? Include current values.</p><p className="landing-paste-hint">Holdings update every month after the disclosures are verified. Use Bulk add to paste a portfolio from a spreadsheet.</p><button className="primary-button" onClick={focusSearch} disabled={loading || !!error}>{loading ? "Loading catalogue..." : "Search funds"}<ArrowRight size={16}/></button></div>
+                <div className="empty-intro"><h2>See your exposure in rupees</h2><p>Enter each fund’s current value or paste names and amounts with <strong>Bulk add</strong>. Leave amounts blank to compare holdings only.</p><p className="landing-paste-hint">Holdings update every month after the disclosures are verified.</p><button className="primary-button" onClick={focusSearch} disabled={loading || !!error}>{loading ? "Loading catalogue..." : "Search funds"}<ArrowRight size={16}/></button></div>
                 {spotlight && <div className="example-card"><div className="example-label">INSIDE A SMALL-CAP FUND</div><h3>{spotlight.name}</h3><div className="example-stat">{spotlight.small!.toFixed(1)}<span>% small cap</span></div><Bar split={spotlight as Split}/><p className="fine-print">The remaining allocation can include larger companies, cash and other assets.</p><div className="example-bottom"><small>{date(spotlight.asOf)} · % of NAV</small><button className="text-button" onClick={() => add(spotlight)}>See the breakdown <ArrowUpRight size={14}/></button></div></div>}
               </section> : stockLoading ? <div className="notice" role="status">Loading stock holdings...</div> : stockError ? <div className="notice" role="alert">The stock file could not load or failed validation.<button className="quiet-button" onClick={() => {setStockState({key:stockRequestKey,status:"loading"});setStockRetry(n=>n+1);}}>Retry stock data</button></div> : <div className="focus-details">
                 <div ref={stockHeading} className="stock-workspace">

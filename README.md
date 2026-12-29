@@ -1,50 +1,14 @@
 # FundLens
 
-Compare Indian mutual funds by what they hold. Search for a scheme or paste a
-list into **Bulk add**. The November 2026
-edition covers **534 scheme families** from **42 fund houses** and
-**32,335 domestic stock positions**.
+**[Open FundLens](https://www.mananagarwal.in/ai-tinkering/fundlens/)** · [All apps](https://www.mananagarwal.in/apps/)
 
-## What can I see?
+Find out which stocks your Indian mutual funds share and how much of your money is invested in each company. You can compare funds by name alone. Add current values to see your combined exposure in rupees.
 
-- See the large-, mid- and small-cap mix inside each fund. International holdings
-  and other assets have their own buckets.
-- Find common stocks and compare the percentage of each pair of funds that
-  overlaps. Select a company to see how much each fund contributes.
-- Enter the current value of each fund to calculate your combined exposure in
-  rupees and percentages. Leave the amounts blank to compare funds side by side.
-- Copy a table or a summary with source links. Amounts are excluded by default.
+## Try a two-fund comparison
 
-[Open FundLens](https://www.mananagarwal.in/ai-tinkering/fundlens/). Holdings update
-every month after the AMC disclosures pass validation. The date shown in the
-app is the portfolio date. If there is insufficient coverage or a failed check,
-the last verified month stays available. These disclosures do not track trades
-between reporting dates.
-
-## Run locally
-
-Use Node.js 22.13 or newer and npm. No account or API key is required.
-
-```sh
-npm ci
-npm run dev
-```
-
-Open the URL printed by Vite. On the first run, the build downloads two JSON
-files from the [public FundLens release](https://www.mananagarwal.in/ai-tinkering/fundlens/).
-It checks their content hashes, dates, fund identities, counts and allocation
-totals. The files are cached in the ignored `.snapshot/` directory. Future
-builds reuse them while the digests match.
-
-The development server and production build load the latest validated
-release. Tests use the pinned 30 November 2026 files, verified with full
-SHA-256 digests, so that the reference calculations remain reproducible.
-Run `npm run build:pinned` to rebuild that edition.
-
-## Try a comparison
-
-In **Bulk add**, paste the tab-separated example below, choose **Review matches**,
-then add both rows. These amounts are illustrative.
+1. Open **Bulk add** and paste these two example funds and their illustrative current values. You can also search by fund name or fund house.
+2. Choose **Review matches**, check the names and amounts, then select **Add 2 matched rows**. Duplicate amounts for the same fund are added together.
+3. Select the shared-stock count to see the companies both funds own. Open a company to see each fund’s contribution and follow the links to the original disclosures.
 
 ```tsv
 Fund name	Current value
@@ -52,65 +16,62 @@ HDFC Mid Cap Fund	2 lakh
 ICICI Prudential Large Cap Fund	3 lakh
 ```
 
-With the November snapshot these funds share 9 stocks and have 4.60% overlap.
-Changing the amounts changes your portfolio exposure. It leaves the pairwise
-overlap unchanged.
+In the 30 November 2026 edition, these funds share **9 stocks** with **4.60% overlap**. Newer disclosures can change the result. Changing just the amounts changes your portfolio exposure and leaves the overlap percentage unchanged.
 
-## How it works
+On a phone, open **Edit funds & values** to change the amounts. **See comparison** returns to the results. At a keyboard, use Ctrl+K or ⌘K to focus fund search, the arrow keys to move through matches and Enter to add a fund.
 
-The catalogue groups plans and options into scheme families. Coverage starts
-from the 500 largest eligible domestic equity scheme families ranked by AMFI
-average assets for April–June 2026, expands to include up to 20 eligible
-schemes in each of the top 30 fund houses, and retains four additional
-verified schemes. Open a fund to follow its original AMC disclosure link.
+## What the numbers mean
 
-The November edition includes only scheme families with both a reconciled allocation
-and stock holdings dated 30 November. We could not verify the November workbook
-for 14 Mahindra Manulife schemes. The Sundaram Long Term Micro Cap Tax
-Advantage Fund Series III was absent from its fund house’s November workbook.
-The app excludes all 15 schemes to keep comparisons in the same month.
+- **Overlap** adds the smaller of the two net asset value (NAV) weights for each shared stock. Stocks are matched by ISIN, their security identifier. Two funds holding the same stock at 3% and 5% contribute 3 percentage points of overlap.
+- **Portfolio exposure** multiplies each holding’s weight by the amount in its fund and adds the results across funds. The percentage uses the full portfolio value as the denominator. Enter a current value for every selected fund to enable this calculation. Blank values never imply equal investments.
+- **Market-cap mix** splits each fund across large, mid and small Indian companies, international holdings and other assets. Net payables can make the other-assets figure negative.
+- **Stock coverage** includes domestic listed shares. Cash, debt, derivatives, overseas shares and separate arbitrage sleeves are excluded from stock overlap. A reviewed fund of funds holding one ETF uses the ETF’s portfolio weight multiplied by the underlying holdings for the same month.
 
-Market cap buckets use June 2026 AMFI classifications or published fund
-breakdowns. Stock comparisons use domestic listed shares matched by ISIN.
-Cash, debt, derivatives, overseas shares and separate arbitrage sleeves stay
-outside the stock comparison. A reviewed single-ETF fund of funds uses its
-ETF weight multiplied by the same-month underlying holdings. A negative
-“Other” value can arise from net payables.
+## Data and privacy
 
-- **Overlap** adds the smaller of the two NAV weights for each shared ISIN.
-- **Portfolio exposure** adds each holding's weight times the amount in its
-  fund, then divides by total portfolio value. Missing coverage remains in the
-  denominator. Entering only some values does not trigger an equal-weight estimate.
+Holdings update every month after the asset management companies’ disclosures pass validation. The date in the app is the portfolio date. A failed check or insufficient coverage leaves the previous verified month available. Disclosures are snapshots and cannot identify trades between reports.
 
-## Privacy and data
+Search terms, selections and amounts stay in browser memory and clear on reload. The app downloads a common holdings file, so the server does not receive a list of the funds you picked. **Copy to AI** creates a preview locally, with amounts excluded by default. Nothing goes to an AI service unless you paste that text elsewhere. For a spreadsheet import, paste only fund names and values. Leave out personal identifiers and account numbers.
 
-The browser fetches one common stock file for every selection. Search terms,
-selected IDs and amounts stay in memory and clear on reload. No investor database,
-tracking script, AI API or broker connection is needed. **Copy to AI** creates
-a local preview. You choose what to copy and where to paste it.
+<details>
+<summary>Coverage of the pinned November 2026 edition</summary>
 
-This repository contains the app, calculation code, normalized CSV processing
-helpers and fictional fixtures. Raw disclosure workbooks, bulk datasets and
-customer portfolios are excluded. The build uses the author's published
-FundLens extracts, with original source references retained for inspection.
+This edition covers **534 scheme families**, **42 fund houses** and **32,335 stock positions**. Plans and options of a scheme share one family. The starting universe uses the 500 largest eligible domestic equity families by AMFI average assets for April–June 2026. It expands to include up to 20 eligible schemes from each of the top 30 fund houses and four additional verified schemes.
+
+Only families with reconciled allocations and stock holdings from 30 November are included. The November workbook for 14 Mahindra Manulife schemes could not be verified. Sundaram Long Term Micro Cap Tax Advantage Fund Series III was absent from the fund house’s workbook. These 15 schemes were excluded. Market-cap buckets use June 2026 AMFI classifications or published fund breakdowns.
+
+</details>
+
+## Run locally
+
+Use Node.js 22.13+ and npm. No account or API key is needed.
+
+```sh
+git clone https://github.com/manan0308/fundlens-app.git
+cd fundlens-app
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. Development and production builds fetch the latest [public release manifest](https://www.mananagarwal.in/ai-tinkering/fundlens/data/runtime-manifest.json). On first use the build downloads the catalogue and stock holdings, verifies content hashes, dates, identities, counts and allocation totals, and caches the files in the ignored `.snapshot/` directory. Keep internet access available to check the latest release. This repository excludes raw workbooks, bulk data and investor portfolios.
 
 ## Test and deploy
 
 ```sh
+npm run test:offline
 npm test
 npm run build
 npm run preview
 ```
 
-The build runs TypeScript checks. Serve only `dist/` on a static host, at
-the root or under a directory ending in a slash such as `/fundlens/`.
-Keep `data/runtime-manifest.json` and `index.html` revalidatable. Enable gzip
-or Brotli for JSON. Third-party notices are generated alongside the assets.
+The offline tests cover local calculations and parsing. The full test suite verifies the pinned 30 November 2026 files against SHA-256 digests. Use `npm run build:pinned` to reproduce that edition. The build includes TypeScript checks and generates third-party notices.
 
-`npm run test:offline` runs the calculation and parsing tests without data
-downloads. The optional CSV helpers use Python 3.10+ and its standard library.
-The following example takes fictional holdings through the classification
-and reconciliation step independently of the browser snapshot.
+Serve only `dist/` on a static host. Use a trailing slash for a subdirectory such as `/fundlens/`. Allow revalidation of `index.html` and `data/runtime-manifest.json`, and enable gzip or Brotli for JSON. A self-hosted copy needs a fresh build or a matching set of verified data files to advance to a new month.
+
+<details>
+<summary>Optional CSV classification example</summary>
+
+The Python helpers use Python 3.10+ and the standard library. These commands run the pipeline tests and process fictional holdings independently of the web app.
 
 ```sh
 python3 -m unittest discover -s tests -p 'test_*.py'
@@ -121,3 +82,5 @@ python3 scripts/mf_exposure_pipeline.py \
   --classification-url https://example.org/sample.csv \
   --output work/example.json
 ```
+
+</details>
