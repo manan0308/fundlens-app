@@ -6,9 +6,9 @@ Find out which stocks your Indian mutual funds share and how much of your money 
 
 ## Try a two-fund comparison
 
-1. Open **Bulk add** and paste these two example funds and their illustrative current values. You can also search by fund name or fund house.
-2. Choose **Review matches**, check the names and amounts, then select **Add 2 matched rows**. Duplicate amounts for the same fund are added together.
-3. Select the shared-stock count to see the companies both funds own. Open a company to see each fund’s contribution and follow the links to the original disclosures.
+1. Select the clipboard icon (**Paste a list**) and paste these two example funds and their illustrative current values. You can also search by fund name or fund house.
+2. Check the matched names and amounts, then select **Add 2 funds**. Duplicate amounts for the same fund are added together.
+3. The large number is the overlap. Select **Shared stocks** to see the companies both funds own. Open a company to see each fund’s contribution and follow the links to the original disclosures.
 
 ```tsv
 Fund name	Current value
@@ -16,9 +16,9 @@ HDFC Mid Cap Fund	2 lakh
 ICICI Prudential Large Cap Fund	3 lakh
 ```
 
-In the 30 November 2026 edition, these funds share **9 stocks** with **4.60% overlap**. Newer disclosures can change the result. Changing just the amounts changes your portfolio exposure and leaves the overlap percentage unchanged.
+In the 30 November 2026 edition, these funds share **9 stocks** with **4.6% overlap**. Newer disclosures can change the result. Changing just the amounts changes your portfolio exposure and leaves the overlap percentage unchanged.
 
-On a phone, open **Edit funds & values** to change the amounts. **See comparison** returns to the results. At a keyboard, use Ctrl+K or ⌘K to focus fund search, the arrow keys to move through matches and Enter to add a fund.
+With three or more funds, the closest pair shows first; select any other pair to switch. At a keyboard, use Ctrl+K or ⌘K to focus fund search, the arrow keys to move through matches and Enter to add a fund.
 
 ## What the numbers mean
 
@@ -31,7 +31,7 @@ On a phone, open **Edit funds & values** to change the amounts. **See comparison
 
 Holdings update every month after the asset management companies’ disclosures pass validation. The date in the app is the portfolio date. A failed check or insufficient coverage leaves the previous verified month available. Disclosures are snapshots and cannot identify trades between reports.
 
-Search terms, selections and amounts stay in browser memory and clear on reload. The app downloads a common holdings file, so the server does not receive a list of the funds you picked. **Copy to AI** creates a preview locally, with amounts excluded by default. Nothing goes to an AI service unless you paste that text elsewhere. For a spreadsheet import, paste only fund names and values. Leave out personal identifiers and account numbers.
+Search terms, selections and amounts stay in browser memory and clear on reload. The app downloads a common holdings file, so the server does not receive a list of the funds you picked. **Copy for AI** creates a preview locally, with amounts excluded by default. Nothing goes to an AI service unless you paste that text elsewhere. For a spreadsheet import, paste only fund names and values. Leave out personal identifiers and account numbers.
 
 <details>
 <summary>Coverage of the pinned November 2026 edition</summary>
@@ -64,7 +64,7 @@ npm run build
 npm run preview
 ```
 
-The offline tests cover local calculations and parsing. The full test suite verifies the pinned 30 November 2026 files against SHA-256 digests. Use `npm run build:pinned` to reproduce that edition. The build includes TypeScript checks and generates third-party notices.
+The offline tests cover local calculations and parsing. The full test suite verifies the pinned 30 November 2026 files against SHA-256 digests. Use `npm run build:pinned` to reproduce that edition. `tests/browser.py` checks the page itself in Chromium and needs Python Playwright; its header shows how to run it. The build includes TypeScript checks and generates third-party notices.
 
 Serve only `dist/` on a static host. Use a trailing slash for a subdirectory such as `/fundlens/`. Allow revalidation of `index.html` and `data/runtime-manifest.json`, and enable gzip or Brotli for JSON. A self-hosted copy needs a fresh build or a matching set of verified data files to advance to a new month.
 
