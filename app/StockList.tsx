@@ -8,9 +8,10 @@ import {
   type FundStockRecord,
 } from "../lib/stockLookthrough";
 import { amountOf, money, pct, plural, shortName } from "./format";
-import ShowMore from "./ShowMore";
+import Pager from "./Pager";
 
-const FIRST = 6;
+const SIZE = 6;
+const NAMED = 2;
 /** "shared" for the chosen pair, "all" for every fund, or one fund's ID. */
 export type StockView = "shared" | "all" | (string & {});
 
@@ -26,19 +27,24 @@ function StockRow({
   weighted: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const holders = rows.filter(
-    ({ fund }) => stock.fundWeights[fund.id] !== undefined,
-  );
-  const weights = holders.map(({ fund }) => stock.fundWeights[fund.id] ?? 0);
-  const low = pct(Math.min(...weights));
-  const high = pct(Math.max(...weights));
+  const weightIn = ({ fund }: Selection): number => stock.fundWeights[fund.id] ?? 0;
+  const holders = rows
+    .filter(({ fund }) => stock.fundWeights[fund.id] !== undefined)
+    .sort((a, b) => weightIn(b) - weightIn(a));
+  const hidden = holders.length - NAMED;
+  const where = [
+    ...holders
+      .slice(0, NAMED)
+      .map((row) => `${shortName(row.fund.name)} ${pct(weightIn(row))}`),
+    ...(hidden > 0 ? [`${hidden} more`] : []),
+  ].join("  ·  ");
   const figure = pair
-    ? `${pct(stock.fundWeights[pair.firstId] ?? 0)} / ${pct(stock.fundWeights[pair.secondId] ?? 0)}`
+    ? `${pct(Math.min(...holders.map(weightIn)))} in common`
     : weighted
       ? money(stock.value)
-      : low === high
-        ? high
-        : `${low} to ${high}`;
+      : rows.length > 1
+        ? plural(holders.length, "fund")
+        : pct(weightIn(holders[0]));
   return (
     <li data-testid="stock">
       <button
@@ -46,14 +52,20 @@ function StockRow({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <span>{stock.name}</span>
-        <span className="figure">{figure}</span>
+        <span>
+          <strong>{stock.name}</strong>
+          {rows.length > 1 && <small>{where}</small>}
+        </span>
+        <span className="figure">
+          {figure}
+          {weighted && <small data-testid="share">{pct(stock.portfolioPct)}</small>}
+        </span>
         <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
       </button>
       {open && (
         <div className="stock-detail">
           {holders.map((row) => {
-            const weight = stock.fundWeights[row.fund.id] ?? 0;
+            const weight = weightIn(row);
             return (
               <div key={row.fund.id}>
                 {row.fund.source ? (
@@ -128,7 +140,7 @@ export default function StockList({
   allWeighted: boolean;
   onView: (view: StockView) => void;
 }) {
-  const [shown, setShown] = useState(FIRST);
+  const [page, setPage] = useState(0);
   const [query, setQuery] = useState("");
   const shared = view === "shared" && pair !== null;
   const only = rows.find((row) => row.fund.id === view);
@@ -166,6 +178,7 @@ export default function StockList({
         `${stock.name} ${stock.isin}`.toLowerCase().includes(needle),
       )
     : list;
+  const shownPage = Math.min(page, Math.max(0, Math.ceil(found.length / SIZE) - 1));
   const repeated = useMemo(
     () =>
       weighted && !only
@@ -189,11 +202,11 @@ export default function StockList({
     <section className="stocks" aria-labelledby="stocks-title">
       {rows.length > 1 && (
         <div className="switch" role="group" aria-label="Which stocks to show">
-          <button aria-pressed={shared} disabled={!pair} onClick={() => onView("shared")}>
-            Shared stocks
-          </button>
           <button aria-pressed={!shared && !only} onClick={() => onView("all")}>
             All stocks
+          </button>
+          <button aria-pressed={shared} disabled={!pair} onClick={() => onView("shared")}>
+            Shared stocks
           </button>
           {only && <button aria-pressed>{shortName(only.fund.name)}</button>}
         </div>
@@ -221,13 +234,13 @@ export default function StockList({
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
-              setShown(FIRST);
+              setPage(0);
             }}
           />
         </label>
       )}
       <ul className="stock-list">
-        {found.slice(0, shown).map((stock) => (
+        {found.slice(shownPage * SIZE, (shownPage + 1) * SIZE).map((stock) => (
           <StockRow
             key={stock.isin}
             stock={stock}
@@ -240,7 +253,7 @@ export default function StockList({
       {!found.length && (
         <p>{needle ? "No company matches." : "These funds have no listed Indian shares in common."}</p>
       )}
-      <ShowMore shown={shown} total={found.length} first={FIRST} onChange={setShown} />
+      <Pager page={shownPage} size={SIZE} total={found.length} onPage={setPage} />
       <PrecisionNotes rows={scope} stocks={stocks} />
     </section>
   );

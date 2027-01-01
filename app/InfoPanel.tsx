@@ -27,8 +27,8 @@ export default function InfoPanel({
       <h2>Where your money sits</h2>
       <p>
         Each fund’s amount is multiplied by its stock weights, then added up
-        across funds. This starts once every fund has an amount; blanks are
-        never guessed.
+        across funds. Until every fund has an amount, the combined split assumes
+        the same amount in each fund, and no rupee figures are shown.
       </p>
       <h2>What’s covered</h2>
       <p>
@@ -54,7 +54,9 @@ export default function InfoPanel({
       <p>
         Large cap is AMFI’s top 100 companies, mid cap is 101 to 250, and small
         cap is everything after. We use the {classified} list or the fund
-        house’s published split.
+        house’s published split. “Shares with no size label yet” are
+        listed companies we couldn’t find in that list, for example because they
+        listed after it came out.
       </p>
       <h2>Your privacy</h2>
       <p>

@@ -60,8 +60,11 @@ export default function PastePanel({
       return;
     }
     const left = remainingBulkInput(text, ready.map((row) => row.line));
-    if (ready.length === review.rows.length && !review.issues.length) onClose();
-    else setText(left);
+    if (ready.length === review.rows.length && !review.issues.length) {
+      onClose();
+      // A long list leaves the page scrolled past the result.
+      window.scrollTo({ top: 0 });
+    } else setText(left);
   };
 
   return (

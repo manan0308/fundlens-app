@@ -103,7 +103,7 @@ export default function FundSearch({
         enterKeyHint="search"
         spellCheck={false}
         maxLength={200}
-        placeholder="Add a mutual fund"
+        placeholder={selected.length ? "Add another fund" : "Add a mutual fund"}
         value={query}
         onClick={() => setOpen(true)}
         onFocus={() => setOpen(true)}

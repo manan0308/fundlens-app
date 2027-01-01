@@ -1,4 +1,4 @@
-import { Blend, ClipboardList, Copy, Info, Plus } from "lucide-react";
+import { ClipboardList, Copy, Download, Info, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchPublicJson,
@@ -12,18 +12,22 @@ import {
 import { mergeSelections, validValue } from "../lib/fundSearch";
 import { createStockLoader } from "../lib/stockLoader";
 import type { FundStockRecord } from "../lib/stockLookthrough";
-import { OneFundAnswer, OverlapAnswer } from "./Answer";
+import OverlapAnswer from "./Answer";
+import DownloadPanel from "./DownloadPanel";
 import ExchangePanel from "./ExchangePanel";
 import { amountOf, longDate, plural } from "./format";
-import FundList from "./FundList";
+import FundList, { FundSummary } from "./FundList";
 import FundSearch from "./FundSearch";
 import InfoPanel from "./InfoPanel";
+import Logo from "./Logo";
 import Mix from "./Mix";
+import Nugget from "./Nugget";
 import PastePanel from "./PastePanel";
 import StockList, { type StockView } from "./StockList";
+import Tabs, { type Tab } from "./Tabs";
 import { useOverlap } from "./useOverlap";
 
-type Panel = "paste" | "copy" | "info" | null;
+type Panel = "paste" | "copy" | "download" | "info" | null;
 type StockState = {
   key: string;
   status: "loading" | "ready" | "error";
@@ -32,6 +36,7 @@ type StockState = {
 type Catalogue = { funds: Fund[]; manifest: DataManifest };
 
 const NO_FUNDS: Fund[] = [];
+const NO_STOCKS: FundStockRecord[] = [];
 const SUGGESTED = [
   "HDFC Mid Cap Fund",
   "ICICI Prudential Large Cap Fund",
@@ -69,9 +74,12 @@ export default function Home() {
   const [cleared, setCleared] = useState<Selection[]>([]);
   const [panel, setPanel] = useState<Panel>(null);
   const [pairKey, setPairKey] = useState("");
-  const [chosenView, setChosenView] = useState<StockView | null>(null);
+  const [chosenView, setChosenView] = useState<StockView>("all");
+  const [tab, setTab] = useState<Tab>("split");
+  const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState("");
   const panelArea = useRef<HTMLDivElement>(null);
+  const lastFigure = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -127,8 +135,7 @@ export default function Home() {
     chosenView === "all" ||
     chosenView === "shared" ||
     selections.some((row) => row.fund.id === chosenView);
-  const view: StockView =
-    chosenView && viewExists ? chosenView : weighted ? "all" : "shared";
+  const view: StockView = viewExists ? chosenView : "all";
   const suggested = useMemo(
     () =>
       SUGGESTED.flatMap((name) => funds.find((fund) => fund.name === name) ?? []),
@@ -139,6 +146,15 @@ export default function Home() {
     setSelections(rows);
     setCleared([]);
     setMessage(note);
+  };
+  const clear = (): void => {
+    setCleared(selections);
+    setSelections([]);
+    setChosenView("all");
+    setTab("split");
+    setEditing(false);
+    setPanel(null);
+    setMessage("Funds cleared");
   };
   const add = (fund: Fund): void =>
     replace(
@@ -154,10 +170,11 @@ export default function Home() {
   };
   const showStocks = (next: StockView): void => {
     setChosenView(next);
+    setTab("stocks");
     requestAnimationFrame(() => {
       const title = document.getElementById("stocks-title");
       title?.focus({ preventScroll: true });
-      title?.scrollIntoView({ block: "center" });
+      title?.scrollIntoView({ block: "nearest" });
     });
   };
   const empty = selections.length === 0;
@@ -165,10 +182,16 @@ export default function Home() {
   return (
     <main>
       <header className="top">
-        <a href="./" className="logo">
-          <Blend size={24} strokeWidth={1.75} aria-hidden="true" />
-          FundLens
-        </a>
+        <Logo
+          onHome={empty ? undefined : clear}
+          overlap={
+            selections.length < 2 || stocksFailed
+              ? null
+              : stocksReady && !pending
+                ? (pair?.overlapPct ?? null)
+                : undefined
+          }
+        />
         <div className="tools">
           <button
             className="icon"
@@ -183,11 +206,25 @@ export default function Home() {
           {!empty && (
             <button
               className="icon"
+              aria-label="Copy for AI"
+              title="Copy for AI"
               aria-expanded={panel === "copy"}
               onClick={() => openPanel("copy")}
             >
               <Copy size={20} strokeWidth={1.75} />
-              Copy for AI
+              <span className="wide-only">Copy for AI</span>
+            </button>
+          )}
+          {!empty && (
+            <button
+              className="icon"
+              aria-label="Download"
+              title="Download"
+              aria-expanded={panel === "download"}
+              onClick={() => openPanel("download")}
+            >
+              <Download size={20} strokeWidth={1.75} />
+              <span className="wide-only">Download</span>
             </button>
           )}
           <button
@@ -204,7 +241,33 @@ export default function Home() {
       </header>
 
       <h1 className={empty ? "" : "sr-only"}>What do your funds really own?</h1>
-      <FundSearch funds={funds} selected={selections} onAdd={add} />
+      <div className="picker">
+        {!empty && (
+          <FundSummary
+            rows={selections}
+            total={total}
+            open={editing}
+            onToggle={() => setEditing(!editing)}
+          />
+        )}
+        <FundSearch funds={funds} selected={selections} onAdd={add} />
+      </div>
+      {!empty && editing && (
+        <FundList
+          rows={selections}
+          onValue={(id, value) =>
+            setSelections((rows) =>
+              rows.map((row) => (row.fund.id === id ? { ...row, value } : row)),
+            )
+          }
+          onRemove={(id) =>
+            selections.length === 1
+              ? clear()
+              : setSelections((rows) => rows.filter((row) => row.fund.id !== id))
+          }
+          onClear={clear}
+        />
+      )}
 
       <div ref={panelArea} className="panel-area">
         {panel === "paste" && (
@@ -222,6 +285,18 @@ export default function Home() {
             rows={selections}
             stocks={stock.funds}
             stocksAvailable={stocksReady}
+            onClose={() => setPanel(null)}
+          />
+        )}
+        {panel === "download" && !empty && manifest && (
+          <DownloadPanel
+            rows={selections}
+            stocks={stock.funds}
+            pairs={pairs}
+            weighted={weighted}
+            asOf={manifest.asOf}
+            ready={stocksReady && !pending}
+            failed={stocksFailed}
             onClose={() => setPanel(null)}
           />
         )}
@@ -277,27 +352,25 @@ export default function Home() {
       )}
 
       {!empty && (
-        <>
-          <FundList
-            rows={selections}
-            total={total}
-            onValue={(id, value) =>
-              setSelections((rows) =>
-                rows.map((row) => (row.fund.id === id ? { ...row, value } : row)),
-              )
-            }
-            onRemove={(id) =>
-              setSelections((rows) => rows.filter((row) => row.fund.id !== id))
-            }
-            onClear={() => {
-              setCleared(selections);
-              setSelections([]);
-              setChosenView(null);
-              setPanel(null);
-              setMessage("Funds cleared");
-            }}
-          />
-          {stocksFailed && (
+        <Tabs current={tab} onChange={setTab}>
+          {tab === "split" && (
+            <Mix
+              rows={selections}
+              stocks={stocksReady ? stock.funds : NO_STOCKS}
+              weighted={weighted}
+              onHoldings={showStocks}
+            >
+              {stocksReady && !pending && (
+                <Nugget
+                  rows={selections}
+                  stocks={stock.funds}
+                  pairs={pairs}
+                  weighted={weighted}
+                />
+              )}
+            </Mix>
+          )}
+          {tab !== "split" && stocksFailed && (
             <div role="alert" className="panel">
               <p>The stock holdings could not load.</p>
               <button className="pill" onClick={() => setStockRetry((n) => n + 1)}>
@@ -305,43 +378,40 @@ export default function Home() {
               </button>
             </div>
           )}
-          {!stocksFailed && (!stocksReady || pending) && (
+          {tab !== "split" && !stocksFailed && (!stocksReady || pending) && (
             <p role="status">Loading holdings…</p>
           )}
-          {selections.length === 1 && <OneFundAnswer fund={selections[0].fund} />}
-          {stocksReady && !pending && (
-            <>
-              {pair && (
-                <OverlapAnswer
-                  pairs={pairs}
-                  current={pair}
-                  onPick={(next) => {
-                    setPairKey(`${next.firstId}|${next.secondId}`);
-                    setChosenView("shared");
-                  }}
-                />
-              )}
-              <StockList
-                key={`${view}|${view === "shared" ? `${pair?.firstId}|${pair?.secondId}` : ""}`}
-                rows={selections}
-                stocks={stock.funds}
-                pair={pair}
-                view={view}
-                allWeighted={weighted}
-                onView={setChosenView}
-              />
-            </>
+          {tab === "overlap" && selections.length === 1 && (
+            <p>Add another fund to see what they share.</p>
           )}
-          <Mix
-            rows={selections}
-            total={total}
-            weighted={weighted}
-            onHoldings={showStocks}
-          />
-        </>
+          {tab === "overlap" && stocksReady && !pending && pair && (
+            <OverlapAnswer
+              pairs={pairs}
+              current={pair}
+              onPick={(next) => setPairKey(`${next.firstId}|${next.secondId}`)}
+              onStocks={() => showStocks("shared")}
+              lastFigure={lastFigure}
+            />
+          )}
+          {tab === "stocks" && stocksReady && !pending && (
+            <StockList
+              key={`${view}|${view === "shared" ? `${pair?.firstId}|${pair?.secondId}` : ""}`}
+              rows={selections}
+              stocks={stock.funds}
+              pair={pair}
+              view={view}
+              allWeighted={weighted}
+              onView={setChosenView}
+            />
+          )}
+        </Tabs>
       )}
 
       <footer>
+        <span>
+          Nothing you enter is stored. This is only for analysis, not a
+          recommendation.
+        </span>
         {manifest ? (
           <span>Holdings as of {longDate(manifest.asOf)}</span>
         ) : (
@@ -356,7 +426,6 @@ export default function Home() {
             {funds.length} funds covered
           </button>
         )}
-        <span>Nothing you enter is stored</span>
       </footer>
       <div className="sr-only" role="status" aria-live="polite">
         {message}
