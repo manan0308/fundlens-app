@@ -15,11 +15,12 @@
     "test": "npm run snapshot && node --experimental-strip-types --test tests/*.test.ts",
     "test:offline": "node --experimental-strip-types --test tests/lookthrough.test.ts tests/fundSearch.test.ts tests/stockLookthrough.test.ts",
     "snapshot:latest": "npm run snapshot -- --latest",
+    "test:same-day": "npm run snapshot -- --same-day && node --experimental-strip-types --test tests/*.test.ts",
+    "build:same-day": "npm run snapshot -- --same-day && npm run typecheck && vite build --mode candidate --outDir work/pinned",
     "build:pinned": "npm run snapshot && npm run typecheck && vite build"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-mono": "^5.2.0",
-    "@fontsource/ibm-plex-sans": "^5.2.0",
+    "@fontsource/inter": "^5.3.2",
     "lucide-react": "0.468.0",
     "react": "19.2.8",
     "react-dom": "19.2.8"

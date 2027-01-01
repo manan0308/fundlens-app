@@ -1,4 +1,3 @@
-"use client";
 import { useMemo, useRef, useState } from "react";
 import { Check, Copy, X } from "lucide-react";
 import {
@@ -42,102 +41,79 @@ export default function ExchangePanel({
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
-      setStatus("Copied. Paste it into your AI chat or spreadsheet.");
+      setStatus("Copied.");
     } catch {
       preview.current?.focus();
       preview.current?.select();
       setStatus(
-        "Clipboard access is unavailable. Text selected below; press Ctrl+C or ⌘C.",
+        "Your browser blocked copying. The text is selected, so press Ctrl+C or ⌘C.",
       );
     }
   }
   return (
-    <section className="exchange-panel" aria-label="Copy to AI" aria-live="off">
-      <div className="sidebar-heading">
-        <h2>Take it to your AI</h2>
+    <section className="panel" aria-label="Copy for AI">
+      <div className="row-between">
+        <h2>Copy for AI</h2>
         <button
-          className="icon-button"
-          aria-label="Close AI copy panel"
+          className="icon"
+          aria-label="Close copy panel"
           onClick={onClose}
         >
-          <X size={17} />
+          <X size={18} strokeWidth={1.75} />
         </button>
       </div>
       <p>
-        Copy only what you choose. Nothing is sent to an AI service by this app.
+        Paste this into any AI chat or spreadsheet. FundLens doesn’t send it
+        anywhere.
       </p>
-      <div className="exchange-controls">
-        <label>
-          Copy format
-          <select
-            value={format}
-            onChange={(e) => {
-              setFormat(e.target.value);
+      <label>
+        What to copy
+        <select
+          value={format}
+          onChange={(event) => {
+            setFormat(event.target.value);
+            setStatus("");
+          }}
+        >
+          <option value="summary">Full summary with sources</option>
+          <option value="list">My fund list</option>
+          <option value="stocks">Every stock, as a table</option>
+          <option value="prompt">A prompt to tidy up a fund list</option>
+        </select>
+      </label>
+      {format !== "prompt" && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={values}
+            onChange={(event) => {
+              setValues(event.target.checked);
               setStatus("");
             }}
-          >
-            <option value="summary">Analysis with sources</option>
-            <option value="list">Fund list for round-trip paste</option>
-            <option value="stocks">Complete stock table (TSV)</option>
-            <option value="prompt">Prompt to format a list in AI</option>
-          </select>
+          />
+          Include my amounts
         </label>
-        {format !== "prompt" && (
-          <label className="check-label">
-            <input
-              type="checkbox"
-              checked={values}
-              onChange={(e) => {
-                setValues(e.target.checked);
-                setStatus("");
-              }}
-            />
-            Include my current values
-          </label>
-        )}
-        <button
-          className="primary-button"
-          onClick={copy}
-          disabled={unavailable}
-        >
+      )}
+      {format === "stocks" && !stocksAvailable && (
+        <small>Stock holdings are still loading or unavailable.</small>
+      )}
+      <textarea
+        aria-label="AI copy preview"
+        ref={preview}
+        readOnly
+        value={unavailable ? "Nothing to copy yet." : text}
+        rows={7}
+      />
+      <div className="links">
+        <button className="primary" onClick={copy} disabled={unavailable}>
           {status.startsWith("Copied") ? (
-            <Check size={16} />
+            <Check size={18} strokeWidth={1.75} />
           ) : (
-            <Copy size={16} />
+            <Copy size={18} strokeWidth={1.75} />
           )}
           Copy text
         </button>
       </div>
-      {format === "stocks" && !stocksAvailable && (
-        <p className="notice">
-          Stock disclosures are loading or unavailable. Retry stock data in the main view if needed.
-        </p>
-      )}
-      {format === "stocks" && (
-        <p className="fine-print">
-          The table includes all available selected-fund stock rows. Missing
-          funds and non-stock assets are not represented. Copy the analysis
-          summary for coverage, dates and sources.
-        </p>
-      )}
-      <label className="sr-only" htmlFor="ai-copy-preview">
-        AI copy preview
-      </label>
-      <textarea
-        id="ai-copy-preview"
-        ref={preview}
-        readOnly
-        value={
-          unavailable
-            ? "Select funds or choose the formatting prompt to begin."
-            : text
-        }
-        rows={9}
-      />
-      <p className="fine-print">
-        If you paste values into another AI service, its privacy policy applies.
-        Values are off by default.
-      </p>
       <p role="status">{status}</p>
     </section>
   );
