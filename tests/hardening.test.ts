@@ -351,11 +351,12 @@ test("large imports use one bulk request and preserve only selected funds", asyn
   assert.ok(records.every(f=>ids.includes(f.id)));
 });
 
-test("monthly disclosure manifests must cite a prior half-year classification", () => {
-  for (const classificationAsOf of ["2026-12-31", "2026-03-31", "2026-11-30"]) {
+test("monthly disclosure manifests must cite same-day market caps or a prior half-year list", () => {
+  for (const classificationAsOf of ["2026-12-31", "2026-03-31", "2026-10-31"]) {
     assert.throws(() => validateManifest({ ...manifest, classificationAsOf }), /manifest/);
   }
   assert.throws(() => validateManifest({ ...manifest, classificationUrl: "file:///private" }), /manifest/);
+  assert.equal(validateManifest({ ...manifest, asOf: "2026-11-30", classificationAsOf: "2026-11-30" }).classificationAsOf, "2026-11-30");
   const newer = validateManifest({
     ...manifest, asOf: "2027-01-31", classificationAsOf: "2026-12-31",
   });

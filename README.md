@@ -25,7 +25,7 @@ With three or more funds, **Overlap** shows the closest pair first; select any o
 
 - **Overlap** adds the smaller of the two net asset value (NAV) weights for each shared stock. Stocks are matched by ISIN, their security identifier. Two funds holding the same stock at 3% and 5% contribute 3 percentage points of overlap.
 - **Portfolio exposure** multiplies each holding’s weight by the amount in its fund and adds the results across funds. The percentage uses the full portfolio value as the denominator. Enter a current value for every selected fund to enable this calculation. Until every fund has an amount, the combined market-cap split assumes equal amounts and says so; rupee figures stay hidden.
-- **Market-cap mix** splits each fund across large, mid and small Indian companies, international holdings and other assets. Net payables can make the other-assets figure negative.
+- **Market-cap mix** splits each fund across large, mid and small Indian companies, international holdings and other assets. Companies are ranked by market cap on the holdings date: the top 100 are large, 101 to 250 mid and the rest small. AMFI’s list uses a six-month average, so a fund’s own split can differ. Net payables can make the other-assets figure negative.
 - **Stock coverage** includes domestic listed shares. Cash, debt, derivatives, overseas shares and separate arbitrage sleeves are excluded from stock overlap. A reviewed fund of funds holding one ETF uses the ETF’s portfolio weight multiplied by the underlying holdings for the same month.
 
 ## Data and privacy
@@ -39,7 +39,7 @@ Search terms, selections and amounts stay in browser memory and clear on reload.
 
 This edition covers **534 scheme families**, **42 fund houses** and **32,335 stock positions**. Plans and options of a scheme share one family. The starting universe uses the 500 largest eligible domestic equity families by AMFI average assets for April–June 2026. It expands to include up to 20 eligible schemes from each of the top 30 fund houses and four additional verified schemes.
 
-Only families with reconciled allocations and stock holdings from 30 November are included. The November workbook for 14 Mahindra Manulife schemes could not be verified. Sundaram Long Term Micro Cap Tax Advantage Fund Series III was absent from the fund house’s workbook. These 15 schemes were excluded. Market-cap buckets use June 2026 AMFI classifications or published fund breakdowns.
+Only families with reconciled allocations and stock holdings from 30 November are included. The November workbook for 14 Mahindra Manulife schemes could not be verified. Sundaram Long Term Micro Cap Tax Advantage Fund Series III was absent from the fund house’s workbook. These 15 schemes were excluded. Large, mid and small sizes rank companies by market cap on 30 November 2026, not by AMFI’s list.
 
 </details>
 

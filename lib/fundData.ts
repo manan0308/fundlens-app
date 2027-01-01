@@ -111,6 +111,8 @@ export function validateManifest(data: unknown): DataManifest {
     !Number.isFinite(Date.parse(m.asOf)) ||
     !Number.isFinite(Date.parse(m.asOf)) ||
     (m.classificationAsOf !== undefined &&
+      // Market caps from the same day, or an earlier AMFI half-year list.
+      m.classificationAsOf !== m.asOf &&
       (!/^\d{4}-(06-30|12-31)$/.test(m.classificationAsOf) || m.classificationAsOf >= m.asOf)) ||
     (m.classificationUrl !== undefined && !safeSourceUrl(m.classificationUrl)) ||
     "stockFiles" in m

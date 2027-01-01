@@ -16,6 +16,7 @@ export default function InfoPanel({
 }) {
   const houses = new Set(funds.map((fund) => fund.amc)).size;
   const classified = longDate(manifest.classificationAsOf ?? "2026-06-30");
+  const sameDay = manifest.classificationAsOf === manifest.asOf;
   return (
     <section className="panel info" id="info" aria-label="How it works">
       <h2>How overlap works</h2>
@@ -51,13 +52,20 @@ export default function InfoPanel({
         stocks.
       </p>
       <h2>Large, mid and small</h2>
-      <p>
-        Large cap is AMFI’s top 100 companies, mid cap is 101 to 250, and small
-        cap is everything after. We use the {classified} list or the fund
-        house’s published split. “Shares with no size label yet” are
-        listed companies we couldn’t find in that list, for example because they
-        listed after it came out.
-      </p>
+      {sameDay ? (
+        <p>
+          We rank companies by market cap on {classified}, the same date as the
+          holdings. The top 100 are large cap, 101 to 250 are mid cap, and the
+          rest are small cap. This isn’t AMFI’s list, which uses a six-month
+          average, so a fund’s own split can differ. Cash, bonds and futures
+          stay in Other because they aren’t companies.
+        </p>
+      ) : (
+        <p>
+          Large cap is AMFI’s top 100 companies, mid cap is 101 to 250, and
+          small cap is everything after. We use the {classified} list.
+        </p>
+      )}
       <h2>Your privacy</h2>
       <p>
         Everything is worked out in your browser. Your funds and amounts are
@@ -71,7 +79,8 @@ export default function InfoPanel({
           target="_blank"
           rel="noreferrer"
         >
-          AMFI company list <ArrowUpRight size={15} strokeWidth={1.75} />
+          {sameDay ? "Market cap source" : "AMFI company list"}{" "}
+          <ArrowUpRight size={15} strokeWidth={1.75} />
         </a>
         <a
           className="link"

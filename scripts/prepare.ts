@@ -7,8 +7,8 @@ import { validateStocks } from "../lib/stockLookthrough.ts";
 const origin = "https://www.mananagarwal.in/ai-tinkering/fundlens/data/";
 let asOf = "2026-11-30";
 const sources = [
-  ["catalogue-2f32f708254b1df0.json", "d25704e4ce9d594f698a728473ed1599eba0808f34cb63dc14a52d3ae7742349"],
-  ["stocks-de57833541e69db9.json", "8de3f19ac9ad81862de60a691dfc31bd885e9c556a3c800d557077604faa10a2"],
+  ["catalogue-7f761d08c7d6fcae.json", "b53bd222464bbd0c5921d34867070a4d05f1712e5ba8eb07a4f8ae40a7717fa3"],
+  ["stocks-ef023f44c8c26386.json", "4756ef0a11d419dc8c4929ccf57e86091de57b532f897226178a52b67107302b"],
 ] as const;
 const latest = process.argv.includes("--latest");
 const root = new URL("../.snapshot/", import.meta.url);
@@ -41,8 +41,8 @@ async function get([name, digest]: readonly [string, string]): Promise<unknown> 
 
 let requested: readonly (readonly [string, string])[] = sources;
 let expected = 534;
-let classificationAsOf = "2026-06-30";
-let classificationUrl = "https://www.amfiindia.com/otherdata/categorisation-of-stocks";
+let classificationAsOf = "2026-11-30";
+let classificationUrl = "https://www.stockscans.in/";
 if (latest) {
   const response = await fetch(origin + "runtime-manifest.json", {
     redirect: "error", signal: AbortSignal.timeout(30000), cache: "no-store",

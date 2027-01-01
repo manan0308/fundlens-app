@@ -69,7 +69,7 @@ def start(page: Page) -> None:
     expect(page.get_by_text("Nothing you enter is stored. This is only for analysis, not a recommendation.")).to_be_visible()
     shot(page, "start")
     page.get_by_role("button", name="Add HDFC Mid Cap Fund").click()
-    expect(page.get_by_test_id("split")).to_have_text("You hold 66.8% mid cap and 16.2% small cap.")
+    expect(page.get_by_test_id("split")).to_have_text("You hold 64.4% mid cap and 16.0% small cap.")
     tab(page, "Overlap")
     expect(page.get_by_text("Add another fund to see what they share")).to_be_visible()
 
@@ -78,15 +78,15 @@ def split(page: Page) -> None:
     """Combined split first, then each fund. Equal amounts are assumed out loud."""
     pair(page)
     expect(page.get_by_role("tab", name="Split")).to_have_attribute("aria-selected", "true")
-    # (11.002 + 86.396) / 2 and (66.821 + 9.082) / 2
-    expect(page.get_by_test_id("split")).to_have_text("Together, you hold 48.7% large cap and 38.0% mid cap.")
+    # (13.595 + 83.926) / 2 and (64.399 + 10.762) / 2
+    expect(page.get_by_test_id("split")).to_have_text("Together, you hold 48.8% large cap and 37.6% mid cap.")
     expect(page.get_by_text("assumes the same amount in each fund")).to_be_visible()
     expect(page.get_by_test_id("fund-split")).to_have_count(2)
     edit(page)
     value(page, MID).fill("2 lakh")
     value(page, LARGE).fill("3 lakh")
-    # 0.4 x 11.0 + 0.6 x 86.4
-    expect(page.get_by_test_id("split")).to_contain_text("56.2% large cap")
+    # 0.4 x 13.6 + 0.6 x 83.9
+    expect(page.get_by_test_id("split")).to_contain_text("55.8% large cap")
     expect(page.get_by_text("assumes the same amount in each fund")).to_have_count(0)
     page.get_by_role("button", name=re.compile("^Large cap")).hover()
     expect(page.locator(".bar .mid.dim")).to_have_count(3)
@@ -258,13 +258,14 @@ def one_fund_and_info(page: Page) -> None:
     expect(page.get_by_role("heading", name=f"Inside {MID}")).to_be_visible()
     page.get_by_role("button", name=re.compile("534 funds")).click()
     expect(page.get_by_text("42 fund houses")).to_be_visible()
+    expect(page.get_by_text("rank companies by market cap on 30 November 2026")).to_be_visible()
     shot(page, "info")
 
 
 def stock_failure(page: Page) -> None:
     page.route("**/stocks-*.json", lambda route: route.abort())
     add(page, MID)
-    expect(page.get_by_test_id("split")).to_contain_text("66.8% mid cap")
+    expect(page.get_by_test_id("split")).to_contain_text("64.4% mid cap")
     tab(page, "Stocks")
     expect(page.get_by_role("alert")).to_contain_text("could not load")
     page.get_by_role("button", name="Download", exact=True).click()
@@ -388,10 +389,10 @@ def whats_in_other(page: Page) -> None:
     expect(note).to_contain_text("6.0% cash, bonds, futures, unlisted shares and other items")
     expect(note).not_to_contain_text("size label")
     add(page, "Edelweiss Recently Listed IPO Fund")
-    # Half of 74.530 and half of (4.509 + 5.993).
-    expect(note).to_contain_text("37.3% shares with no size label yet")
+    # Half of (4.511 + 5.994). New listings have a size, so only the rest is left.
     expect(note).to_contain_text("5.3% cash, bonds")
-    expect(page.get_by_test_id("fund-split").filter(has_text="Edelweiss")).to_contain_text("74.5% shares with no size label yet")
+    expect(page.get_by_text("no size label")).to_have_count(0)
+    expect(page.get_by_test_id("fund-split").filter(has_text="Edelweiss")).to_contain_text("4.5% other")
     shot(page, "other")
 
 
