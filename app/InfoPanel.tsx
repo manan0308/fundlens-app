@@ -17,6 +17,7 @@ export default function InfoPanel({
   const houses = new Set(funds.map((fund) => fund.amc)).size;
   const classified = longDate(manifest.classificationAsOf ?? "2026-06-30");
   const sameDay = manifest.classificationAsOf === manifest.asOf;
+  const source = manifest.classificationUrl ?? (sameDay ? undefined : CLASSIFICATION_URL);
   return (
     <section className="panel info" id="info" aria-label="How it works">
       <h2>How overlap works</h2>
@@ -73,15 +74,15 @@ export default function InfoPanel({
         snapshots, not live holdings or investment advice.
       </p>
       <div className="links">
-        <a
+        {source && <a
           className="link"
-          href={manifest.classificationUrl ?? CLASSIFICATION_URL}
+          href={source}
           target="_blank"
           rel="noreferrer"
         >
-          {sameDay ? "Market cap source" : "AMFI company list"}{" "}
+          {sameDay ? "Market cap source · " + new URL(source).hostname.replace(/^www\./, "") : "AMFI company list"}{" "}
           <ArrowUpRight size={15} strokeWidth={1.75} />
-        </a>
+        </a>}
         <a
           className="link"
           href="https://www.amfiindia.com/aum-data/average-aum"

@@ -1,9 +1,9 @@
 import { ArrowUpRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { hasCaps, type Bucket, type Selection } from "../lib/fundData";
+import { hasCaps, type Bucket, type DataManifest, type Selection } from "../lib/fundData";
 import type { FundStockRecord } from "../lib/stockLookthrough";
 import {
-  amountOf, buckets, combinedSplit, insideOther, pct, splitOf, splitSentence, visibleBuckets,
+  amountOf, buckets, combinedSplit, insideOther, longDate, pct, splitOf, splitSentence, visibleBuckets,
   type Split,
 } from "./format";
 import Pager from "./Pager";
@@ -28,12 +28,14 @@ function Bar({ split, lit }: { split: Split; lit: Bucket | null }) {
 }
 
 export default function Mix({
+  manifest,
   rows,
   stocks,
   weighted,
   onHoldings,
   children,
 }: {
+  manifest: DataManifest | undefined;
   rows: Selection[];
   stocks: FundStockRecord[];
   weighted: boolean;
@@ -74,6 +76,13 @@ export default function Mix({
           </button>
         ))}
       </div>
+      {manifest?.classificationAsOf && (
+        <small className="split-source" data-testid="split-source">
+          {manifest.classificationAsOf === manifest.asOf
+            ? "Holdings and market caps on " + longDate(manifest.asOf)
+            : "Holdings on " + longDate(manifest.asOf) + " · AMFI sizes from " + longDate(manifest.classificationAsOf)}
+        </small>
+      )}
       {other.length > 0 && split.other >= 0.05 && (
         <p className="centre" data-testid="other-note">
           <strong>Inside Other:</strong> {other.join("  ·  ")}

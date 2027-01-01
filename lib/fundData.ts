@@ -109,7 +109,7 @@ export function validateManifest(data: unknown): DataManifest {
     m.stockFundCount < 0 ||
     !/^\d{4}-\d{2}-\d{2}$/.test(m.asOf) ||
     !Number.isFinite(Date.parse(m.asOf)) ||
-    !Number.isFinite(Date.parse(m.asOf)) ||
+    new Date(m.asOf).toISOString().slice(0, 10) !== m.asOf ||
     (m.classificationAsOf !== undefined &&
       // Market caps from the same day, or an earlier AMFI half-year list.
       m.classificationAsOf !== m.asOf &&

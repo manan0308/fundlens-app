@@ -16,6 +16,8 @@ from playwright.sync_api import Locator, Page, expect, sync_playwright
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4173/"
 SHOTS = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+SAME_DAY = False
+CLASSIFICATION_URL = ''
 MID, LARGE, SBI = "HDFC Mid Cap Fund", "ICICI Prudential Large Cap Fund", "SBI Large Cap Fund"
 
 
@@ -69,7 +71,10 @@ def start(page: Page) -> None:
     expect(page.get_by_text("Nothing you enter is stored. This is only for analysis, not a recommendation.")).to_be_visible()
     shot(page, "start")
     page.get_by_role("button", name="Add HDFC Mid Cap Fund").click()
-    expect(page.get_by_test_id("split")).to_have_text("You hold 64.4% mid cap and 16.0% small cap.")
+    sentence = "You hold 64.4% mid cap and 16.0% small cap." if SAME_DAY else "You hold 66.8% mid cap and 16.2% small cap."
+    expect(page.get_by_test_id("split")).to_have_text(sentence)
+    actual = page.locator(".legend strong").all_inner_texts()
+    assert actual == (["13.6%", "64.4%", "16.0%", "6.0%"] if SAME_DAY else ["11.0%", "66.8%", "16.2%", "6.0%"]), actual
     tab(page, "Overlap")
     expect(page.get_by_text("Add another fund to see what they share")).to_be_visible()
 
@@ -77,16 +82,18 @@ def start(page: Page) -> None:
 def split(page: Page) -> None:
     """Combined split first, then each fund. Equal amounts are assumed out loud."""
     pair(page)
-    expect(page.get_by_role("tab", name="Split")).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("tab", name="Overlap")).to_have_attribute("aria-selected", "true")
+    tab(page, "Split")
     # (13.595 + 83.926) / 2 and (64.399 + 10.762) / 2
-    expect(page.get_by_test_id("split")).to_have_text("Together, you hold 48.8% large cap and 37.6% mid cap.")
+    expected = "48.8% large cap and 37.6% mid cap." if SAME_DAY else "48.7% large cap and 38.0% mid cap."
+    expect(page.get_by_test_id("split")).to_have_text("Together, you hold " + expected)
     expect(page.get_by_text("assumes the same amount in each fund")).to_be_visible()
     expect(page.get_by_test_id("fund-split")).to_have_count(2)
     edit(page)
     value(page, MID).fill("2 lakh")
     value(page, LARGE).fill("3 lakh")
     # 0.4 x 13.6 + 0.6 x 83.9
-    expect(page.get_by_test_id("split")).to_contain_text("55.8% large cap")
+    expect(page.get_by_test_id("split")).to_contain_text("55.8% large cap" if SAME_DAY else "56.2% large cap")
     expect(page.get_by_text("assumes the same amount in each fund")).to_have_count(0)
     page.get_by_role("button", name=re.compile("^Large cap")).hover()
     expect(page.locator(".bar .mid.dim")).to_have_count(3)
@@ -96,6 +103,7 @@ def split(page: Page) -> None:
 
 def split_slides(page: Page) -> None:
     pair(page)
+    tab(page, "Split")
     bar = page.locator(".bar .large").first
     assert "flex-grow" in bar.evaluate("e => getComputedStyle(e).transitionProperty")
     bar.evaluate("e => { e.dataset.same = 'yes' }")
@@ -253,19 +261,27 @@ def nothing_sent(page: Page) -> None:
 
 def one_fund_and_info(page: Page) -> None:
     pair(page)
+    tab(page, "Split")
     expect(page.get_by_role("link", name=f"Official disclosure for {MID}")).to_have_attribute("href", re.compile("^https://"))
     page.get_by_role("button", name=f"See what {MID} holds").click()
     expect(page.get_by_role("heading", name=f"Inside {MID}")).to_be_visible()
     page.get_by_role("button", name=re.compile("534 funds")).click()
     expect(page.get_by_text("42 fund houses")).to_be_visible()
-    expect(page.get_by_text("rank companies by market cap on 30 November 2026")).to_be_visible()
+    if SAME_DAY:
+        expect(page.get_by_text("rank companies by market cap on 30 November 2026")).to_be_visible()
+        source = page.get_by_role("link", name=re.compile("Market cap source"))
+        expect(source).to_have_attribute("href", CLASSIFICATION_URL)
+    else:
+        expect(page.get_by_text("We use the 30 June 2026 list.")).to_be_visible()
+        expect(page.get_by_role("link", name="AMFI company list")).to_be_visible()
+        expect(page.locator('a[href*="stockscans"]')).to_have_count(0)
     shot(page, "info")
 
 
 def stock_failure(page: Page) -> None:
     page.route("**/stocks-*.json", lambda route: route.abort())
     add(page, MID)
-    expect(page.get_by_test_id("split")).to_contain_text("64.4% mid cap")
+    expect(page.get_by_test_id("split")).to_contain_text("64.4% mid cap" if SAME_DAY else "66.8% mid cap")
     tab(page, "Stocks")
     expect(page.get_by_role("alert")).to_contain_text("could not load")
     page.get_by_role("button", name="Download", exact=True).click()
@@ -389,10 +405,16 @@ def whats_in_other(page: Page) -> None:
     expect(note).to_contain_text("6.0% cash, bonds, futures, unlisted shares and other items")
     expect(note).not_to_contain_text("size label")
     add(page, "Edelweiss Recently Listed IPO Fund")
+    tab(page, "Split")
     # Half of (4.511 + 5.994). New listings have a size, so only the rest is left.
     expect(note).to_contain_text("5.3% cash, bonds")
-    expect(page.get_by_text("no size label")).to_have_count(0)
-    expect(page.get_by_test_id("fund-split").filter(has_text="Edelweiss")).to_contain_text("4.5% other")
+    if SAME_DAY:
+        expect(page.get_by_text("no size label")).to_have_count(0)
+    else:
+        expect(note).to_contain_text("37.3% shares with no size label")
+    expect(page.get_by_test_id("fund-split").filter(has_text="Edelweiss")).to_contain_text(
+        "4.5% other" if SAME_DAY else "79.0% other"
+    )
     shot(page, "other")
 
 
@@ -464,7 +486,30 @@ def pdf_says_weighted(page: Page) -> None:
     assert "Rs " not in content
 
 
+def two_fund_mirror(page: Page) -> None:
+    add(page, "Parag Parikh Flexi Cap Fund")
+    add(page, "HDFC Flexi Cap Fund")
+    expect(page.get_by_test_id("answer")).to_have_text("30.7%")
+    expect(page.get_by_test_id("verdict")).to_contain_text("12 stocks")
+    first = page.locator(".mirror details").first
+    expect(first.locator("summary")).to_contain_text("HDFC Bank")
+    expect(first.locator(".mirror-weight")).to_have_text(["8.59%", "6.71%"])
+    first.locator("summary").click()
+    expect(first.get_by_role("link")).to_have_count(2)
+    expect(first.get_by_role("link").first).to_have_attribute("href", re.compile("^https://"))
+    first.locator("summary").click()
+    shot(page, "side-by-side")
+
+
+def standalone_nav(page: Page) -> None:
+    expect(page.get_by_role("link", name="FundLens on GitHub")).to_be_visible()
+    page.add_style_tag(content="[data-standalone-nav]{display:none!important}")
+    expect(page.get_by_role("link", name="FundLens on GitHub")).to_have_count(0)
+    expect(page.get_by_role("button", name="Data and method")).to_be_visible()
+
+
 CHECKS: list[Callable[[Page], None]] = [
+    two_fund_mirror, standalone_nav,
     start, split, split_slides, overlap, stock_opens, tabs_by_keyboard, search_all_funds, three_funds, amounts,
     paste, copy_for_ai, downloads, nothing_sent, one_fund_and_info, stock_failure, many_funds,
     stock_share, nuggets, motion, motion_off, amount_units, whats_in_other, footer_at_bottom,
@@ -473,9 +518,17 @@ CHECKS: list[Callable[[Page], None]] = [
 
 
 def main() -> int:
+    global SAME_DAY, CLASSIFICATION_URL
     failures = 0
     with sync_playwright() as p:
         browser = p.chromium.launch()
+        api = p.request.new_context()
+        manifest = api.get(URL.rstrip("/") + "/data/runtime-manifest.json").json()
+        api.dispose()
+        assert manifest["asOf"] == "2026-11-30", "Use a pinned build for the November checks"
+        SAME_DAY = manifest.get("classificationAsOf") == manifest["asOf"]
+        CLASSIFICATION_URL = manifest["classificationUrl"]
+        print("November classification", manifest.get("classificationAsOf"))
         for check in CHECKS:
             context = browser.new_context(viewport={"width": 1280, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
             page = context.new_page()

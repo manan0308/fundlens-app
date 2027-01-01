@@ -1,4 +1,4 @@
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, Wallet, X } from "lucide-react";
 import { useState } from "react";
 import type { Selection } from "../lib/fundData";
 import { validValue } from "../lib/fundSearch";
@@ -37,7 +37,10 @@ export function FundSummary({
       aria-controls="your-funds"
       onClick={onToggle}
     >
-      <strong>{plural(rows.length, "fund")}</strong>
+      <Wallet size={18} aria-hidden />
+      <strong title={rows.length === 1 ? rows[0].fund.name : undefined}>
+        {rows.length === 1 && !started ? rows[0].fund.name : plural(rows.length, "fund")}
+      </strong>
       <span className="summary-status">{status(rows, total)}</span>
       <span className="summary-action">
         {open ? "Done" : started ? "Edit" : "Add amounts"}

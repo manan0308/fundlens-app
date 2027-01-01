@@ -21,7 +21,9 @@ export default function Tabs({
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    const index = TABS.findIndex(({ key }) => key === current);
+    // A tab can be focused without being selected (e.g. assistive navigation).
+    const index = TABS.findIndex(({ key }) => document.activeElement?.id === `tab-${key}`);
+    if (index < 0) return;
     const next = TABS[(index + step + TABS.length) % TABS.length].key;
     onChange(next);
     document.getElementById(`tab-${next}`)?.focus();

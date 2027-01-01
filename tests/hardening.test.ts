@@ -25,7 +25,8 @@ import {
   exportStockTable,
   AI_IMPORT_PROMPT,
 } from "../lib/aiExchange.ts";
-const root = new URL("../.snapshot/full/", import.meta.url);
+const candidate = process.env.npm_lifecycle_event === "test:same-day";
+const root = new URL(candidate ? "../.snapshot/candidate/" : "../.snapshot/full/", import.meta.url);
 const read = (url: string) => JSON.parse(fs.readFileSync(new URL("." + url, root), "utf8"));
 const manifest = validateManifest(read("/data/runtime-manifest.json"));
 const rawCatalogue = read(manifest.catalogueUrl);
@@ -338,6 +339,19 @@ test("failed and incomplete stock downloads can retry without revealing fund cho
   assert.throws(() => validateManifest({...manifest, stockFiles: {[id]: "/data/runtime/stock-0123456789abcdef.json"}}));
 });
 
+test("a bundle with the right count but a missing selected fund can retry", async () => {
+  const id = selected[0].fund.id;
+  let calls = 0;
+  const load = createStockLoader(async (url) => {
+    const bundle = read(url);
+    if (++calls === 1) bundle.funds.find((f: { id: string }) => f.id === id).id += "-stale";
+    return bundle;
+  });
+  await assert.rejects(load(manifest, [id]), /Incomplete/);
+  assert.equal((await load(manifest, [id]))[0].id, id);
+  assert.equal(calls, 2);
+});
+
 test("large imports use one bulk request and preserve only selected funds", async () => {
   const ids = stockData.funds.slice(0,31).map(f=>f.id);
   const calls: string[] = [];
@@ -361,4 +375,15 @@ test("monthly disclosure manifests must cite same-day market caps or a prior hal
     ...manifest, asOf: "2027-01-31", classificationAsOf: "2026-12-31",
   });
   assert.equal(newer.classificationAsOf, "2026-12-31");
+});
+
+test("the public and local editions reproduce their own dated HDFC market-cap weights", () => {
+  const hdfc = matchFund(catalogue.funds, "HDFC Mid Cap Fund")!;
+  const split = [hdfc.large, hdfc.mid, hdfc.small, hdfc.other].map(v => v!.toFixed(1));
+  assert.equal(manifest.classificationAsOf, candidate ? manifest.asOf : "2026-06-30");
+  assert.deepEqual(split, candidate
+    ? ["13.6", "64.4", "16.0", "6.0"]
+    : ["11.0", "66.8", "16.2", "6.0"]);
+  assert.equal(new URL(manifest.classificationUrl!).hostname,
+    candidate ? "www.stockscans.in" : "www.amfiindia.com");
 });

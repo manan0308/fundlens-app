@@ -1,4 +1,4 @@
-import { ClipboardList, Copy, Download, Info, Plus } from "lucide-react";
+import { CalendarDays, ChevronDown, ClipboardList, Copy, Download, Github, Info, LockKeyhole, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchPublicJson,
@@ -9,7 +9,7 @@ import {
   type Fund,
   type Selection,
 } from "../lib/fundData";
-import { mergeSelections, validValue } from "../lib/fundSearch";
+import { mergeSelections, searchFunds, validValue } from "../lib/fundSearch";
 import { createStockLoader } from "../lib/stockLoader";
 import type { FundStockRecord } from "../lib/stockLookthrough";
 import OverlapAnswer from "./Answer";
@@ -22,6 +22,7 @@ import InfoPanel from "./InfoPanel";
 import Logo from "./Logo";
 import Mix from "./Mix";
 import Nugget from "./Nugget";
+import Monogram from "./Monogram";
 import PastePanel from "./PastePanel";
 import StockList, { type StockView } from "./StockList";
 import Tabs, { type Tab } from "./Tabs";
@@ -37,11 +38,6 @@ type Catalogue = { funds: Fund[]; manifest: DataManifest };
 
 const NO_FUNDS: Fund[] = [];
 const NO_STOCKS: FundStockRecord[] = [];
-const SUGGESTED = [
-  "HDFC Mid Cap Fund",
-  "ICICI Prudential Large Cap Fund",
-  "Parag Parikh Flexi Cap Fund",
-];
 const loadStocks = createStockLoader();
 
 async function loadCatalogue(signal: AbortSignal): Promise<Catalogue> {
@@ -77,6 +73,7 @@ export default function Home() {
   const [chosenView, setChosenView] = useState<StockView>("all");
   const [tab, setTab] = useState<Tab>("split");
   const [editing, setEditing] = useState(false);
+  const [limit, setLimit] = useState(5);
   const [message, setMessage] = useState("");
   const panelArea = useRef<HTMLDivElement>(null);
   const lastFigure = useRef(0);
@@ -136,13 +133,11 @@ export default function Home() {
     chosenView === "shared" ||
     selections.some((row) => row.fund.id === chosenView);
   const view: StockView = viewExists ? chosenView : "all";
-  const suggested = useMemo(
-    () =>
-      SUGGESTED.flatMap((name) => funds.find((fund) => fund.name === name) ?? []),
-    [funds],
-  );
+  const suggested = useMemo(() => searchFunds(funds, ""), [funds]);
 
   const replace = (rows: Selection[], note: string): void => {
+    if (rows.length === 2 && selections.length < 2 && rows.every((row) => !row.value.trim()))
+      setTab("overlap");
     setSelections(rows);
     setCleared([]);
     setMessage(note);
@@ -153,14 +148,23 @@ export default function Home() {
     setChosenView("all");
     setTab("split");
     setEditing(false);
+    setLimit(5);
+    setPairKey("");
     setPanel(null);
     setMessage("Funds cleared");
   };
-  const add = (fund: Fund): void =>
+  const add = (fund: Fund): void => {
+    if (selections.some((row) => row.fund.id === fund.id)) {
+      setMessage(fund.name + " is already selected");
+      return;
+    }
+    setPanel(null);
     replace(
       mergeSelections(selections, [{ fund, value: "" }]),
       `${fund.name} added`,
     );
+    if (selections.length === 0) window.scrollTo(0, 0);
+  };
   const openPanel = (next: Panel): void => {
     setPanel(panel === next ? null : next);
     if (panel !== next)
@@ -180,7 +184,7 @@ export default function Home() {
   const empty = selections.length === 0;
 
   return (
-    <main>
+    <main className={empty ? "start" : "portfolio"}>
       <header className="top">
         <Logo
           onHome={empty ? undefined : clear}
@@ -193,15 +197,26 @@ export default function Home() {
           }
         />
         <div className="tools">
-          <button
+          <a
             className="icon"
+            aria-label="FundLens on GitHub"
+            href="https://github.com/manan0308/fundlens-app"
+            target="_blank"
+            rel="noreferrer"
+            data-standalone-nav
+          >
+            <Github size={18} aria-hidden="true" />
+          </a>
+          <button
+            className="icon paste-button"
             aria-label="Paste a list"
             title="Paste a list"
             aria-expanded={panel === "paste"}
             disabled={!catalogue}
             onClick={() => openPanel("paste")}
           >
-            <ClipboardList size={20} strokeWidth={1.75} />
+            <ClipboardList size={18} strokeWidth={1.75} />
+            {empty && <span>Paste a list</span>}
           </button>
           {!empty && (
             <button
@@ -229,18 +244,22 @@ export default function Home() {
           )}
           <button
             className="icon"
-            aria-label="How it works"
-            title="How it works"
+            aria-label="Data and method"
+            title="Data and method"
             aria-expanded={panel === "info"}
             disabled={!catalogue}
             onClick={() => openPanel("info")}
           >
-            <Info size={20} strokeWidth={1.75} />
+            <Info size={18} strokeWidth={1.75} />
+            {empty && <span className="wide-only">Data and method</span>}
           </button>
         </div>
       </header>
 
-      <h1 className={empty ? "" : "sr-only"}>What do your funds really own?</h1>
+      <div className={empty ? "intro" : "sr-only"}>
+        <h1>What do your funds really own?</h1>
+        <p>Pick a fund to see its holdings. Add a second to compare them.</p>
+      </div>
       <div className="picker">
         {!empty && (
           <FundSummary
@@ -324,30 +343,36 @@ export default function Home() {
         </div>
       )}
 
-      {empty && suggested.length > 0 && (
+      {empty && !panel && cleared.length > 0 && (
+        <div className="row-between">
+          <small>{plural(cleared.length, "fund")} cleared.</small>
+          <button className="link" onClick={() => replace(cleared, "Your funds are back")}>Undo</button>
+        </div>
+      )}
+      {empty && !panel && suggested.length > 0 && (
         <div className="suggestions">
-          {suggested.map((fund) => (
+          <div className="list-heading">
+            <span>Largest funds by assets</span>
+            <span>{funds.length} available</span>
+          </div>
+          {suggested.slice(0, limit).map((fund) => (
             <button
               key={fund.id}
-              className="pill"
+              className="suggestion"
               aria-label={`Add ${fund.name}`}
               onClick={() => add(fund)}
             >
-              <Plus size={16} strokeWidth={1.75} />
-              {fund.name.replace(/ Fund$/, "")}
+              <Monogram fund={fund} />
+              <strong>{fund.name}</strong>
+              <small>{fund.category.replace(/ Fund$/, "")}</small>
+              <Plus size={19} strokeWidth={1.75} aria-hidden />
             </button>
           ))}
-        </div>
-      )}
-      {empty && cleared.length > 0 && (
-        <div className="row-between">
-          <small>{plural(cleared.length, "fund")} cleared.</small>
-          <button
-            className="link"
-            onClick={() => replace(cleared, "Your funds are back")}
-          >
-            Undo
-          </button>
+          {suggested.length > limit && (
+            <button className="icon more-funds" onClick={() => setLimit((n) => n + 20)}>
+              Show more <ChevronDown size={16} aria-hidden />
+            </button>
+          )}
         </div>
       )}
 
@@ -355,6 +380,7 @@ export default function Home() {
         <Tabs current={tab} onChange={setTab}>
           {tab === "split" && (
             <Mix
+              manifest={manifest}
               rows={selections}
               stocks={stocksReady ? stock.funds : NO_STOCKS}
               weighted={weighted}
@@ -388,6 +414,8 @@ export default function Home() {
             <OverlapAnswer
               pairs={pairs}
               current={pair}
+              rows={selections}
+              stocks={stock.funds}
               onPick={(next) => setPairKey(`${next.firstId}|${next.secondId}`)}
               onStocks={() => showStocks("shared")}
               lastFigure={lastFigure}
@@ -408,12 +436,12 @@ export default function Home() {
       )}
 
       <footer>
-        <span>
-          Nothing you enter is stored. This is only for analysis, not a
-          recommendation.
+        <span className="privacy">
+          <LockKeyhole size={14} aria-hidden />
+          <span>Nothing you enter is stored. This is only for analysis, not a recommendation.</span>
         </span>
         {manifest ? (
-          <span>Holdings as of {longDate(manifest.asOf)}</span>
+          <span className="date"><CalendarDays size={14} aria-hidden />{longDate(manifest.asOf)} holdings</span>
         ) : (
           <span>{failed ? "Fund list unavailable" : "Loading funds…"}</span>
         )}

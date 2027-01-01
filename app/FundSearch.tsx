@@ -2,6 +2,7 @@ import { Check, Plus, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Fund, Selection } from "../lib/fundData";
+import Monogram from "./Monogram";
 import { searchFunds } from "../lib/fundSearch";
 
 const LIMIT = 80;
@@ -103,10 +104,10 @@ export default function FundSearch({
         enterKeyHint="search"
         spellCheck={false}
         maxLength={200}
-        placeholder={selected.length ? "Add another fund" : "Add a mutual fund"}
+        placeholder={selected.length ? "Add another fund" : "Search by fund or fund house"}
         value={query}
-        onClick={() => setOpen(true)}
-        onFocus={() => setOpen(true)}
+        onClick={() => setOpen(!!query || !!selected.length)}
+        onFocus={() => setOpen(!!query || !!selected.length)}
         onChange={(event) => {
           setQuery(event.target.value);
           setActive(0);
@@ -114,6 +115,7 @@ export default function FundSearch({
         }}
         onKeyDown={onKeyDown}
       />
+      {!query && !open && !selected.length && <kbd aria-hidden="true">{/Mac/.test(navigator.platform) ? "⌘" : "Ctrl"} K</kbd>}
       {open && funds.length > 0 && (
         <div className="results">
           <div ref={list} id={id} role="listbox" aria-label="Matching funds">
@@ -126,9 +128,12 @@ export default function FundSearch({
                 role="option"
                 aria-selected={index === active}
                 className="option"
+                // Keep focus through the click even on devices emitting only mouse events.
                 onPointerDown={(event) => event.preventDefault()}
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={() => choose(fund)}
               >
+                <Monogram fund={fund} />
                 <span>
                   <strong>{fund.name}</strong>
                   <small>{fund.category}</small>

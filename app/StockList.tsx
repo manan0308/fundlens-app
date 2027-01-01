@@ -63,37 +63,49 @@ function StockRow({
         <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
       </button>
       {open && (
-        <div className="stock-detail">
-          {holders.map((row) => {
-            const weight = weightIn(row);
-            return (
-              <div key={row.fund.id}>
-                {row.fund.source ? (
-                  <a
-                    href={row.fund.source.url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {row.fund.name}{" "}
-                    <ArrowUpRight size={14} strokeWidth={1.75} />
-                  </a>
-                ) : (
-                  <span>{row.fund.name}</span>
-                )}
-                <span>
-                  {pct(weight)}
-                  {weighted && ` · ${money((amountOf(row) * weight) / 100)}`}
-                </span>
-              </div>
-            );
-          })}
-          <small>
-            {stock.isin}
-            {weighted && ` · ${pct(stock.portfolioPct)} of this money`}
-          </small>
-        </div>
+        <StockDetail stock={stock} holders={holders} weighted={weighted} />
       )}
     </li>
+  );
+}
+
+export function StockDetail({
+  stock, holders, weighted,
+}: {
+  stock: AggregatedStock;
+  holders: Selection[];
+  weighted: boolean;
+}) {
+  return (
+    <div className="stock-detail">
+      {holders.map((row) => {
+        const weight = stock.fundWeights[row.fund.id];
+        return (
+          <div key={row.fund.id}>
+            {row.fund.source ? (
+              <a
+                href={row.fund.source.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {row.fund.name}{" "}
+                <ArrowUpRight size={14} strokeWidth={1.75} />
+              </a>
+            ) : (
+              <span>{row.fund.name}</span>
+            )}
+            <span>
+              {pct(weight)}
+              {weighted && ` · ${money((amountOf(row) * weight) / 100)}`}
+            </span>
+          </div>
+        );
+      })}
+      <small>
+        {stock.isin}
+        {weighted && ` · ${pct(stock.portfolioPct)} of this money`}
+      </small>
+    </div>
   );
 }
 

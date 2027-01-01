@@ -29,6 +29,12 @@ export function createStockLoader(fetchJson: FetchJson = fetchPublicJson) {
       requests.set(key, pending);
       void pending.catch(() => requests.delete(key));
     }
-    return (await pending).filter(fund => wanted.has(fund.id));
+    const matched = (await pending).filter(fund => wanted.has(fund.id));
+    if (matched.length !== wanted.size) {
+      // A valid count alone cannot catch a catalogue from another release.
+      if (requests.get(key) === pending) requests.delete(key);
+      throw new Error("Incomplete disclosure for selected funds");
+    }
+    return matched;
   };
 }
