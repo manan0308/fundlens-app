@@ -1,6 +1,6 @@
 # FundLens
 
-**[Open FundLens](https://www.mananagarwal.in/ai-tinkering/fundlens/)** · [AI Lab](https://www.mananagarwal.in/ai-tinkering/)
+**[Open FundLens](https://www.mananagarwal.in/ai-tinkering/fundlens/)** · [AI Projects](https://www.mananagarwal.in/ai-tinkering/)
 
 Find out which stocks your Indian mutual funds share and how much of your money is invested in each company. You can compare funds by name alone. Add current values to see your combined exposure in rupees.
 
@@ -33,7 +33,7 @@ Search terms, selections and amounts stay in browser memory and clear on reload.
 
 This edition covers **534 scheme families**, **42 fund houses** and **32,335 stock positions**. Plans and options of a scheme share one family. The starting universe uses the 500 largest eligible domestic equity families by AMFI average assets for April–June 2026. It expands to include up to 20 eligible schemes from each of the top 30 fund houses and four additional verified schemes.
 
-Only families with reconciled allocations and stock holdings from 30 November are included. The November workbook for 14 Mahindra Manulife schemes could not be verified. Sundaram Long Term Micro Cap Tax Advantage Fund Series III was absent from the fund house’s workbook. These 15 schemes were excluded. The public November edition uses AMFI’s list dated 30 June 2026.
+Only families with reconciled allocations and stock holdings from 30 November are included. The November workbook for 14 Mahindra Manulife schemes could not be verified. Sundaram Long Term Micro Cap Tax Advantage Fund Series III was absent from the fund house’s workbook. These 15 schemes were excluded. The company rankings use StockScans market capitalisations from 30 November 2026. HDFC Mid Cap Fund holds **13.6% large cap, 64.4% mid cap, 16.0% small cap and 6.0% other** under those rankings. The raw market capitalisations stay outside this repository.
 
 </details>
 
@@ -59,11 +59,11 @@ npm run build
 npm run preview
 ```
 
-The offline tests cover local calculations and parsing. The full test suite verifies the pinned 30 November 2026 files against SHA-256 digests. Use `npm run build:pinned` to reproduce that edition. `tests/browser.py` checks the page itself in Chromium with Python Playwright. Use `tests/integrated.py` when checking an installation with the site navigation bar in Firefox, Chromium or WebKit at phone and desktop widths. Each script includes usage instructions. The build includes TypeScript checks and generates third-party notices.
+The offline tests cover local calculations and parsing. The full test suite verifies the pinned 30 November 2026 manifest and both data files against SHA-256 digests. The first run fetches the two public files automatically. Use `npm run build:pinned` to reproduce that edition. `tests/browser.py` checks the page itself in Chromium with Python Playwright. Use `tests/integrated.py` when checking an installation with the site navigation bar in Firefox, Chromium or WebKit at phone and desktop widths. Each script includes usage instructions. The build includes TypeScript checks and generates third-party notices.
 
-### Private same-day verification
+### Optional offline archive check
 
-An optional local check verifies the revised November ranking. For this check only, place the approved, unmodified candidate manifest at `.snapshot/same-day/runtime-manifest.json` and the two files it references directly in `.snapshot/`, keeping their original filenames. Run `npm run test:same-day` and `npm run build:same-day`. These commands verify all three hashes and write the preview to the ignored `work/pinned/` directory. They make no request for unpublished files. Keep this preview private until publication rights have been confirmed. The normal tests and builds work without these files.
+To verify an existing copy of the November release without any downloads, place its original manifest at `.snapshot/same-day/runtime-manifest.json` and its two runtime JSON files directly in `.snapshot/`. Run `npm run test:same-day` and `npm run build:same-day`. These commands require all three files to match the published edition and write the build to the ignored `work/pinned/` directory. Regular tests and builds need no manual setup.
 
 ### Static hosting
 

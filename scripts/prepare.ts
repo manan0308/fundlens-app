@@ -7,18 +7,15 @@ import { validateStocks } from "../lib/stockLookthrough.ts";
 const origin = "https://www.mananagarwal.in/ai-tinkering/fundlens/data/";
 let asOf = "2026-11-30";
 const publicEdition = [
-  ["catalogue-2f32f708254b1df0.json", "d25704e4ce9d594f698a728473ed1599eba0808f34cb63dc14a52d3ae7742349"],
-  ["stocks-de57833541e69db9.json", "8de3f19ac9ad81862de60a691dfc31bd885e9c556a3c800d557077604faa10a2"],
-] as const;
-const candidate = [
   ["catalogue-7f761d08c7d6fcae.json", "b53bd222464bbd0c5921d34867070a4d05f1712e5ba8eb07a4f8ae40a7717fa3"],
   ["stocks-ef023f44c8c26386.json", "4756ef0a11d419dc8c4929ccf57e86091de57b532f897226178a52b67107302b"],
 ] as const;
+const manifestHash = "d9007b9592eaa15e41d7305e5097f0a099805fcd5bce6ec38cc8ce04689679f5";
 const latest = process.argv.includes("--latest");
 const sameDay = process.argv.includes("--same-day");
 if (sameDay && latest) throw new Error("Use one release mode at a time");
 const root = new URL("../.snapshot/", import.meta.url);
-// A locally seeded candidate must never enter the default build, even on a reused checkout.
+// The optional offline verification still writes to an isolated directory.
 const out = new URL(sameDay ? "candidate/data/" : "full/data/", root);
 const hash = (data: string) => createHash("sha256").update(data).digest("hex");
 await mkdir(new URL("runtime/", out), { recursive: true });
@@ -34,7 +31,7 @@ async function get([name, digest]: readonly [string, string]): Promise<unknown> 
   const cache = new URL(name, root);
   let raw = await readFile(cache, "utf8").catch(() => "");
   if (!matches(raw, digest)) {
-    if (sameDay) throw new Error("Missing or invalid local candidate: " + name);
+    if (sameDay) throw new Error("Missing or invalid archived file: " + name);
     const response = await fetch(origin + "runtime/" + name, {
       signal: AbortSignal.timeout(60000),
       redirect: "error",
@@ -49,23 +46,12 @@ async function get([name, digest]: readonly [string, string]): Promise<unknown> 
 
 let requested: readonly (readonly [string, string])[] = publicEdition;
 let expected = 534;
-let classificationAsOf = "2026-06-30";
-let classificationUrl = "https://www.amfiindia.com/otherdata/categorisation-of-stocks";
-let localManifest: string | null = null;
+let classificationAsOf = asOf;
+let classificationUrl = "https://www.stockscans.in/";
+let classificationSha256: string | undefined = "f72b123ef08413c4098965c4b87916786170629984499c750755033a4963dad7";
 if (sameDay) {
-  // Keep the audited manifest byte-for-byte, including the upstream ranking digest.
-  localManifest = await readFile(new URL("same-day/runtime-manifest.json", root), "utf8");
-  if (hash(localManifest) !== "d9007b9592eaa15e41d7305e5097f0a099805fcd5bce6ec38cc8ce04689679f5")
-    throw new Error("Wrong November candidate manifest");
-  const release = validateManifest(JSON.parse(localManifest));
-  if (release.asOf !== asOf || release.classificationAsOf !== asOf ||
-      !release.classificationUrl || release.stockFundCount !== expected ||
-      release.catalogueUrl !== "/data/runtime/" + candidate[0][0] ||
-      release.stocksUrl !== "/data/runtime/" + candidate[1][0])
-    throw new Error("Wrong local candidate files, date or provenance");
-  classificationAsOf = release.classificationAsOf;
-  classificationUrl = release.classificationUrl;
-  requested = candidate;
+  const archived = await readFile(new URL("same-day/runtime-manifest.json", root), "utf8");
+  if (hash(archived) !== manifestHash) throw new Error("Wrong November archive manifest");
 }
 if (latest) {
   const response = await fetch(origin + "runtime-manifest.json", {
@@ -79,8 +65,16 @@ if (latest) {
   expected = release.stockFundCount;
   if (release.classificationAsOf === release.asOf && !release.classificationUrl)
     throw new Error("Missing same-day classification source");
-  classificationAsOf = release.classificationAsOf ?? classificationAsOf;
-  classificationUrl = release.classificationUrl ?? classificationUrl;
+  // Older manifests may omit both fields. Keep the original AMFI fallback.
+  classificationAsOf = release.classificationAsOf ?? "2026-06-30";
+  classificationUrl = release.classificationUrl ?? "https://www.amfiindia.com/otherdata/categorisation-of-stocks";
+  classificationSha256 = undefined;
+  if ("classificationSha256" in release) {
+    const digest = release.classificationSha256;
+    if (typeof digest !== "string" || !/^[a-f0-9]{64}$/.test(digest))
+      throw new Error("Invalid classification digest");
+    classificationSha256 = digest;
+  }
   requested = [release.catalogueUrl, release.stocksUrl].map(path => {
     const name = path.slice("/data/runtime/".length);
     return [name, name.slice(-21, -5)] as const;
@@ -106,11 +100,13 @@ async function emit(prefix: string, value: unknown) {
   return "/data/" + path;
 }
 const manifest = validateManifest({
-  asOf, stockFundCount: holdings.length, classificationAsOf, classificationUrl,
+  asOf, stockFundCount: holdings.length, classificationAsOf, classificationUrl, classificationSha256,
   catalogueUrl: await emit("catalogue", catalogue),
   stocksUrl: await emit("stocks", stocks),
 });
-await writeFile(new URL("runtime-manifest.json", out), localManifest ?? JSON.stringify(manifest) + "\n");
+const serialized = JSON.stringify(manifest) + "\n";
+if (!latest && hash(serialized) !== manifestHash) throw new Error("November manifest does not match its published digest");
+await writeFile(new URL("runtime-manifest.json", out), serialized);
 const runtime = new URL("runtime/", out);
 for (const file of await readdir(runtime)) {
   if (/^(catalogue|stocks)-[a-f0-9]{16}\.json$/.test(file) &&

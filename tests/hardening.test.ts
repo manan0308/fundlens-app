@@ -377,13 +377,11 @@ test("monthly disclosure manifests must cite same-day market caps or a prior hal
   assert.equal(newer.classificationAsOf, "2026-12-31");
 });
 
-test("the public and local editions reproduce their own dated HDFC market-cap weights", () => {
+test("the pinned edition uses 30 November market caps for HDFC Mid Cap Fund", () => {
   const hdfc = matchFund(catalogue.funds, "HDFC Mid Cap Fund")!;
   const split = [hdfc.large, hdfc.mid, hdfc.small, hdfc.other].map(v => v!.toFixed(1));
-  assert.equal(manifest.classificationAsOf, candidate ? manifest.asOf : "2026-06-30");
-  assert.deepEqual(split, candidate
-    ? ["13.6", "64.4", "16.0", "6.0"]
-    : ["11.0", "66.8", "16.2", "6.0"]);
-  assert.equal(new URL(manifest.classificationUrl!).hostname,
-    candidate ? "www.stockscans.in" : "www.amfiindia.com");
+  assert.equal(manifest.asOf, "2026-11-30");
+  assert.equal(manifest.classificationAsOf, manifest.asOf);
+  assert.deepEqual(split, ["13.6", "64.4", "16.0", "6.0"]);
+  assert.equal(new URL(manifest.classificationUrl!).hostname, "www.stockscans.in");
 });
