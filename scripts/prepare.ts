@@ -116,7 +116,7 @@ for (const file of await readdir(runtime)) {
 console.log(asOf, funds.length, "funds,", holdings.reduce((n, f) => n + f.holdingCount, 0), "holdings");
 
 // Retain notices with the web fonts, icons and bundled libraries.
-const packages = ["@fontsource/inter", "react", "react-dom", "scheduler", "lucide-react", "tailwindcss"];
+const packages = ["@fontsource-variable/inter", "react", "react-dom", "scheduler", "lucide-react", "tailwindcss"];
 const notices = await Promise.all(packages.map(async name =>
   name + "\n\n" + await readFile(new URL("../node_modules/" + name + "/LICENSE", import.meta.url), "utf8")
 ));

@@ -20,7 +20,7 @@
     "build:pinned": "npm run snapshot && npm run typecheck && vite build"
   },
   "dependencies": {
-    "@fontsource/inter": "^5.3.2",
+    "@fontsource-variable/inter": "6.0.3",
     "lucide-react": "0.468.0",
     "react": "19.2.8",
     "react-dom": "19.2.8"

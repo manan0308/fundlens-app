@@ -1,5 +1,13 @@
 @import "tailwindcss/preflight.css";
 
+/* One locally hosted variable font covers all three UI weights. */
+@font-face {
+  font-family: Inter;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light;
   --ink: #152039;
